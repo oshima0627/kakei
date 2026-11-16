@@ -348,5 +348,33 @@
    630
   ],
   "prompt": "Photorealistic 16:9 photo: a quiet residential plot in a Japanese suburb with an old single-story wooden house with a tiled roof and a small garden, a few boundary stones visible, overcast soft light, a blank wooden sign with no readable text. No people, no faces, no readable text, no logos. The lower-left area is calm, plain and darker for a title band."
+ },
+ "sozoku-sozoku-houki-kigen": {
+  "kicker": "相続放棄の期限",
+  "lines": [
+   "3か月はいつから？",
+   "期間の伸長も"
+  ],
+  "band": [
+   0,
+   380,
+   520,
+   630
+  ],
+  "prompt": "Photorealistic 16:9 photo of a quiet Japanese tatami room: a low wooden desk with a blank white envelope, a small stack of blank documents, a small desk calendar with no readable text, a ballpoint pen and a Japanese teacup, soft window light through shoji screen. No people, no faces, no readable text, no logos. The lower-left area of the frame is calm, plain and darker for a title band."
+ },
+ "kyoikuhi-shuugaku-enjo": {
+  "kicker": "就学援助",
+  "lines": [
+   "基準は",
+   "市町村ごと"
+  ],
+  "band": [
+   0,
+   380,
+   520,
+   630
+  ],
+  "prompt": "Photorealistic 16:9 photo of a Japanese elementary school classroom in the morning: a wooden desk with a red randoseru school backpack, notebooks and pencils, a pencil case and a pair of white indoor school shoes (uwabaki), morning sunlight through windows, blank green chalkboard blurred in background. No people, no faces, no readable text, no logos. The lower-left area of the frame is calm, plain and darker for a title band."
  }
 }
