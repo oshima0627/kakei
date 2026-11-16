@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-11-02**
+最終更新: **2026-11-16**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -8,7 +8,7 @@
 
 ## 現在の状況
 
-**公開済み。記事は 25 本。**
+**公開済み。記事は 27 本。**
 
 | | |
 |---|---|
@@ -16,9 +16,16 @@
 | 公開URL | **https://kakei.nexeed-lab.com/** |
 | リポジトリ | github.com/oshima0627/kakei（private）。`main` が本番 |
 | デプロイ | **`main` への push で自動**（Cloudflare Workers Builds）。約1〜2分 |
-| 記事 | **25 本**（`zeikin` 8 ／ `kyoikuhi` 5 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 4） |
+| 記事 | **27 本**（`zeikin` 8 ／ `kyoikuhi` 6 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 5） |
 | 広告 | `affiliateEnabled` は `true`。もしも（media 687816）で発行した11本が `links.json` にある。寸法帳(689246)・ドッグフード(7748)・Amazon(170)は使わない |
 | 計測 | Cloudflare Web Analytics 稼働中 |
+
+## 2026-11-16 に入れたもの
+
+- 新記事: `sozoku/sozoku-houki-kigen`（相続放棄の期限・期間の伸長。裁判所3ページ＋e-Gov民法＋国税庁No.4152/4114、引用37/37）、`kyoikuhi/shuugaku-enjo`（就学援助制度。文科省ポータル・概要PDF・実施状況・補助金要綱別記＋e-Gov学校教育法/生活保護法/就学奨励法、引用16/16）。どちらも写真アイキャッチ。commit 3dd51a1。
+- 本文のみ追記した相互リンク: 基礎控除・相続登記・死亡保険金→相続放棄、高校無償化・児童手当→就学援助。
+- revisionAt: 両記事 2027-04-01。就学援助の「新入学児童生徒学用品費等」単価（小64,300円・中81,000円）は令和8年度予算の国の補助単価。令和9年度の概要PDFが出たら差し替える。
+- 記録は `/workspace/kakei-research/growth-actions-2026-10-28.md` の §8。
 
 ## 2026-11-02 に入れたもの
 
