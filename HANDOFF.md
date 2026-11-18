@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-11-16**
+最終更新: **2026-11-18**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -8,7 +8,7 @@
 
 ## 現在の状況
 
-**公開済み。記事は 27 本。**
+**公開済み。記事は 29 本。**
 
 | | |
 |---|---|
@@ -16,9 +16,17 @@
 | 公開URL | **https://kakei.nexeed-lab.com/** |
 | リポジトリ | github.com/oshima0627/kakei（private）。`main` が本番 |
 | デプロイ | **`main` への push で自動**（Cloudflare Workers Builds）。約1〜2分 |
-| 記事 | **27 本**（`zeikin` 8 ／ `kyoikuhi` 6 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 5） |
+| 記事 | **29 本**（`zeikin` 8 ／ `kyoikuhi` 7 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 6） |
 | 広告 | `affiliateEnabled` は `true`。もしも（media 687816）で発行した11本が `links.json` にある。寸法帳(689246)・ドッグフード(7748)・Amazon(170)は使わない |
 | 計測 | Cloudflare Web Analytics 稼働中 |
+
+## 2026-11-18 に入れたもの
+
+- 新記事: `sozoku/seizen-zouyo-7nen`（生前贈与の110万円と相続開始前7年以内の加算。国税庁No.4161/4402/4408＋e-Gov相続税法（第19条・令5改正法附則19条）、引用20/20）、`kyoikuhi/kuni-kyouiku-loan`（国の教育ローン＝教育一般貸付。公庫の ippan/sim/shorui/金利ページ、引用32/32。金利は「令和8年11月2日現在」年4.60％）。どちらも写真アイキャッチ。commit e38cc54。
+- 本文のみ追記した相互リンク: 基礎控除・相続放棄・死亡保険金→生前贈与、就学援助・高校無償化・大学無償化・奨学金返還→教育ローン。
+- revisionAt: 生前贈与 2027-01-01（令5改正法附則19条3項の施行日。e-Govに条文が載ったら照合し直す）、教育ローン 2027-04-01（遅延損害金9.10％の適用期間が令和9年3月31日まで。金利は随時変わるので取得日を更新）。
+- 広告: 生前贈与は既存相続記事と同じ（af=5）、教育ローンは既存教育費記事と同じマーカーなし（af=3）。
+- 記録は `/workspace/kakei-research/growth-actions-2026-10-28.md` の §9。
 
 ## 2026-11-16 に入れたもの
 
@@ -71,7 +79,7 @@ git push origin main
 | slug | revisionAt |
 |---|---|
 | `shisan/ideco-jougen`、`shisan/ideco-kaisei-tetsuzuki`、`shisan/ideco-nenmatsu-chosei` | **2026-12-01**（iDeCo上限改正の施行日） |
-| `shisan/taishoku-shotoku`、`zeikin/fuyou-no-kabe`、`zeikin/iryouhi-koujo` | 2027-01-01 |
+| `shisan/taishoku-shotoku`、`zeikin/fuyou-no-kabe`、`zeikin/iryouhi-koujo`、`sozoku/sozokuzei-kiso-koujo`、`sozoku/seizen-zouyo-7nen` | 2027-01-01 |
 | `zeikin/furusato-kakutei-shinkoku` | 2027-02-01 |
 | ほか | 2027-04-01 以降 |
 
