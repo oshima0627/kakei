@@ -376,5 +376,33 @@
    630
   ],
   "prompt": "Photorealistic 16:9 photo of a Japanese elementary school classroom in the morning: a wooden desk with a red randoseru school backpack, notebooks and pencils, a pencil case and a pair of white indoor school shoes (uwabaki), morning sunlight through windows, blank green chalkboard blurred in background. No people, no faces, no readable text, no logos. The lower-left area of the frame is calm, plain and darker for a title band."
+ },
+ "sozoku-seizen-zouyo-7nen": {
+  "kicker": "生前贈与の加算",
+  "lines": [
+   "3年から7年へ",
+   "110万円以下も"
+  ],
+  "band": [
+   0,
+   380,
+   520,
+   630
+  ],
+  "prompt": "Photorealistic 16:9 photo of a calm Japanese living room in soft afternoon light: on a low wooden table, a plain white envelope, a few blank sheets of paper, a small booklet with plain cover, a ballpoint pen, reading glasses and a small potted plant. No people, no faces, no readable text, no logos. The lower-left area of the frame is calm, plain and darker for a title band."
+ },
+ "kyoikuhi-kuni-kyouiku-loan": {
+  "kicker": "国の教育ローン",
+  "lines": [
+   "上限350万円",
+   "世帯年収の上限"
+  ],
+  "band": [
+   0,
+   380,
+   520,
+   630
+  ],
+  "prompt": "Photorealistic 16:9 photo of a Japanese home study desk in the evening: a stack of brochures with plain blank covers, a blank application form, a calculator, a ballpoint pen, a mug of tea and a cherry blossom sprig in a small vase, warm lamp light, blurred bookshelf. No people, no faces, no readable text, no logos. The lower-left area of the frame is calm, plain and darker for a title band."
  }
 }
