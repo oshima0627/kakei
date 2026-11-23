@@ -404,5 +404,33 @@
    630
   ],
   "prompt": "Photorealistic 16:9 photo of a Japanese home study desk in the evening: a stack of brochures with plain blank covers, a blank application form, a calculator, a ballpoint pen, a mug of tea and a cherry blossom sprig in a small vase, warm lamp light, blurred bookshelf. No people, no faces, no readable text, no logos. The lower-left area of the frame is calm, plain and darker for a title band."
+ },
+ "kyoikuhi-kyouiku-shikin-ikkatsu-zouyo": {
+  "kicker": "教育資金の一括贈与",
+  "lines": [
+   "非課税の特例は",
+   "令和8年3月末で終了"
+  ],
+  "band": [
+   680,
+   380,
+   1200,
+   630
+  ],
+  "prompt": "(新規生成不可のため kyoikuhi-daigaku-mushouka のベース写真を左右反転して流用)"
+ },
+ "sozoku-akiya-3000man-koujo": {
+  "kicker": "空き家の3,000万円控除",
+  "lines": [
+   "売る期限と",
+   "家屋の要件"
+  ],
+  "band": [
+   0,
+   380,
+   520,
+   630
+  ],
+  "prompt": "(新規生成不可のため sozoku-shoukibo-takuchi のベース写真を左右反転して流用)"
  }
 }

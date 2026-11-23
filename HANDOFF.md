@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-11-18**
+最終更新: **2026-11-23**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -8,7 +8,7 @@
 
 ## 現在の状況
 
-**公開済み。記事は 29 本。**
+**公開済み。記事は 31 本。**
 
 | | |
 |---|---|
@@ -16,9 +16,17 @@
 | 公開URL | **https://kakei.nexeed-lab.com/** |
 | リポジトリ | github.com/oshima0627/kakei（private）。`main` が本番 |
 | デプロイ | **`main` への push で自動**（Cloudflare Workers Builds）。約1〜2分 |
-| 記事 | **29 本**（`zeikin` 8 ／ `kyoikuhi` 7 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 6） |
+| 記事 | **31 本**（`zeikin` 8 ／ `kyoikuhi` 8 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 7） |
 | 広告 | `affiliateEnabled` は `true`。もしも（media 687816）で発行した11本が `links.json` にある。寸法帳(689246)・ドッグフード(7748)・Amazon(170)は使わない |
 | 計測 | Cloudflare Web Analytics 稼働中 |
+
+## 2026-11-23 に入れたもの（第4週の2本。記事計画の8本はこれで完了）
+
+- 新記事: `kyoikuhi/kyouiku-shikin-ikkatsu-zouyo`（教育資金の一括贈与の非課税。国税庁No.4510と文科省Q&A令和8年4月現在の原文で「令和8年3月31日までの適用期限が延長されず終了、同日までに適用を受けた分は継続」を確認してから執筆。引用19/19、広告5）、`sozoku/akiya-3000man-koujo`（空き家の3,000万円特別控除。国税庁No.3306、引用35/35、広告5）。
+- アイキャッチは新規の写真を生成できなかったため、既存ベース写真（大学・小規模宅地の家屋）を左右反転して流用。次に画像生成が使えるときに差し替える。
+- 本文のみ追記した相互リンク: 小規模宅地・相続登記・基礎控除→空き家控除、生前贈与・大学無償化・教育ローン→教育資金の一括贈与。
+- revisionAt: 空き家 2027-01-01（令和9年度税制改正大綱で適用期限・要件を確認）、教育資金の一括贈与 2027-04-01。
+- 記録は `/workspace/kakei-research/growth-actions-2026-10-28.md` の §10。
 
 ## 2026-11-18 に入れたもの
 
@@ -79,7 +87,7 @@ git push origin main
 | slug | revisionAt |
 |---|---|
 | `shisan/ideco-jougen`、`shisan/ideco-kaisei-tetsuzuki`、`shisan/ideco-nenmatsu-chosei` | **2026-12-01**（iDeCo上限改正の施行日） |
-| `shisan/taishoku-shotoku`、`zeikin/fuyou-no-kabe`、`zeikin/iryouhi-koujo`、`sozoku/sozokuzei-kiso-koujo`、`sozoku/seizen-zouyo-7nen` | 2027-01-01 |
+| `sozoku/akiya-3000man-koujo`、`shisan/taishoku-shotoku`、`zeikin/fuyou-no-kabe`、`zeikin/iryouhi-koujo`、`sozoku/sozokuzei-kiso-koujo`、`sozoku/seizen-zouyo-7nen` | 2027-01-01 |
 | `zeikin/furusato-kakutei-shinkoku` | 2027-02-01 |
 | ほか | 2027-04-01 以降 |
 
