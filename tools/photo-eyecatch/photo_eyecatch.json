@@ -432,5 +432,19 @@
    630
   ],
   "prompt": "(新規生成不可のため sozoku-shoukibo-takuchi のベース写真を左右反転して流用)"
+ },
+ "kyoikuhi-daisanshi-1000man-teigen": {
+  "kicker": "第3子に1000万円",
+  "lines": [
+   "提言案の段階",
+   "まだ未決定"
+  ],
+  "band": [
+   0,
+   380,
+   520,
+   630
+  ],
+  "prompt": "Photorealistic 16:9 photo: wooden table in a bright living room, three pairs of children's shoes of different sizes lined up, closed booklet, calculator, blank envelope, no people, no readable text, lower-left calm for title band"
  }
 }

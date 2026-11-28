@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-11-23**
+最終更新: **2026-11-28**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -8,7 +8,7 @@
 
 ## 現在の状況
 
-**公開済み。記事は 31 本。**
+**公開済み。記事は 32 本。**
 
 | | |
 |---|---|
@@ -16,9 +16,17 @@
 | 公開URL | **https://kakei.nexeed-lab.com/** |
 | リポジトリ | github.com/oshima0627/kakei（private）。`main` が本番 |
 | デプロイ | **`main` への push で自動**（Cloudflare Workers Builds）。約1〜2分 |
-| 記事 | **31 本**（`zeikin` 8 ／ `kyoikuhi` 8 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 7） |
+| 記事 | **32 本**（`zeikin` 8 ／ `kyoikuhi` 9 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 7） |
 | 広告 | `affiliateEnabled` は `true`。もしも（media 687816）で発行した11本が `links.json` にある。寸法帳(689246)・ドッグフード(7748)・Amazon(170)は使わない |
 | 計測 | Cloudflare Web Analytics 稼働中 |
+
+## 2026-11-28 に入れたもの（本人指示の臨時1本）
+
+- 新記事: `kyoikuhi/daisanshi-1000man-teigen`（「第3子に1000万円」は2026-11-27の自民党人口戦略本部の提言案で未決定。報道5社〈時事・テレ朝・日テレ・産経・福島民友（共同配信）〉の表現差と未決定事項、いま使える児童手当・出産育児一時金・幼保無償化をこども家庭庁・厚労省の原文で）。引用25/25、広告5（本文3＋左右レール2。MFは不使用）。アイキャッチは新規生成の写真。
+- 自民党の公式サイトに提言の文書は見つからず、提言の中身は報道の記述として書いた（記事にも明記）。時事は www.jiji.com が冒頭のみのため、全文は sp.m.jiji.com を sources に追加。
+- revisionAt: 2027-01-01（政府が年末にまとめる人口総合戦略と、提言の首相提出後の報道を見て書き換える。出典を取り直して checkedAt と一緒に更新）。
+- 本文のみ追記した相互リンク: 児童手当（jidouteate）・保育無償化（hoiku-mushouka）→新記事。
+- 記録は `/workspace/kakei-research/growth-actions-2026-10-28.md` の §11。
 
 ## 2026-11-23 に入れたもの（第4週の2本。記事計画の8本はこれで完了）
 
@@ -87,6 +95,7 @@ git push origin main
 | slug | revisionAt |
 |---|---|
 | `shisan/ideco-jougen`、`shisan/ideco-kaisei-tetsuzuki`、`shisan/ideco-nenmatsu-chosei` | **2026-12-01**（iDeCo上限改正の施行日） |
+| `kyoikuhi/daisanshi-1000man-teigen` | **2027-01-01**（人口総合戦略・提言の続報で書き換え） |
 | `sozoku/akiya-3000man-koujo`、`shisan/taishoku-shotoku`、`zeikin/fuyou-no-kabe`、`zeikin/iryouhi-koujo`、`sozoku/sozokuzei-kiso-koujo`、`sozoku/seizen-zouyo-7nen` | 2027-01-01 |
 | `zeikin/furusato-kakutei-shinkoku` | 2027-02-01 |
 | ほか | 2027-04-01 以降 |
