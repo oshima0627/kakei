@@ -947,3 +947,85 @@ h1 { font-weight: 700; }
 .widget__title { background: none; color: var(--muted); font-size: .78rem; letter-spacing: .1em; padding: 0; border: 0; }
 .widget { border-bottom-color: var(--line); }
 .site-footer { border-top: 1px solid var(--line); background: transparent; }
+
+/* ---- 期間限定キャンペーン（Amazon）。h1 より前には置かない。本文の広告カードとは別枠。 */
+.campaign {
+  margin: 2.75rem 0 0;
+  padding: 1.05rem 1.15rem 1rem;
+  background: var(--card, #fff);
+  border: 1px solid var(--line);
+  border-radius: var(--radius, 14px);
+}
+.campaign__kicker {
+  display: inline-block;
+  margin: 0 0 .65rem;
+  padding: .08em .55em;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: #7a4a00;
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-line);
+  border-radius: 3px;
+}
+.post h2.campaign__title,
+h2.campaign__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0 0 .85rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-strong);
+}
+.campaign__list,
+.post .campaign__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.campaign__item,
+.post .campaign__item {
+  margin: 0;
+  padding: .9rem 0;
+  border-top: 1px solid var(--line);
+}
+.campaign p { margin: 0 0 .4rem; }
+.campaign__name {
+  font-size: .98rem;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--fg-strong);
+}
+.campaign__detail,
+.campaign__until,
+.campaign__note,
+.campaign__disclosure {
+  font-size: .82rem;
+  line-height: 1.7;
+  color: var(--muted-on-surface, var(--muted));
+}
+.campaign__until { font-weight: 700; color: var(--fg); }
+.campaign__note,
+.campaign__disclosure { margin-top: .85rem; }
+.campaign__link {
+  display: inline-block;
+  margin-top: .15rem;
+  padding: .08em .5em;
+  border: 1px solid var(--warn-line);
+  border-radius: 3px;
+  background: var(--warn-bg);
+  color: #7a4a00;
+  font-weight: 700;
+  text-decoration: none;
+  line-height: 1.5;
+}
+.campaign__link::after { content: "\2197"; margin-left: .25em; font-weight: 400; }
+.campaign__link:hover,
+.campaign__link:focus-visible {
+  background: #f6c344;
+  border-color: #c9992c;
+  color: #2b1a00;
+  text-decoration: none;
+}
