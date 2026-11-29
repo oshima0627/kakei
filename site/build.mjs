@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { toJstDateString } from './lib/date.mjs';
+import { applyDisclosureMarker, assertNoRawAmazon, loadCampaigns } from './lib/campaigns.mjs';
 
 /**
  * **テスト専用の環境変数を、テスト以外では決定論的に落とす。**
@@ -23,7 +24,7 @@ import { toJstDateString } from './lib/date.mjs';
  * テストからは `KAKEI_TEST=1` を併せて渡す（test/guards.test.mjs の runBuild）。
  */
 const TEST_MODE = process.env.KAKEI_TEST === '1';
-for (const k of ['KAKEI_TODAY', 'KAKEI_CONTENT', 'KAKEI_DIST']) {
+for (const k of ['KAKEI_TODAY', 'KAKEI_CONTENT', 'KAKEI_DIST', 'KAKEI_NOW']) {
   if (process.env[k] && !TEST_MODE) {
     throw new Error(
       `${k} が設定されています。これはテスト専用の上書きで、ビルド・デプロイでは使えません` +
@@ -47,6 +48,9 @@ function isRealDate(s) {
 
 if (process.env.KAKEI_TODAY && !isRealDate(process.env.KAKEI_TODAY)) {
   throw new Error(`KAKEI_TODAY は実在する日付を YYYY-MM-DD で指定します → ${process.env.KAKEI_TODAY}`);
+}
+if (process.env.KAKEI_NOW && !Number.isFinite(Date.parse(process.env.KAKEI_NOW))) {
+  throw new Error(`KAKEI_NOW は ISO 8601 の日時で指定します → ${process.env.KAKEI_NOW}`);
 }
 
 const ROOT = import.meta.dirname;
@@ -89,25 +93,41 @@ function parseFrontMatter(raw) {
 const render = (tpl, vars) => tpl.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? vars[k] : ''));
 
 /**
- * フッターの開示文言。affiliateEnabled=false のうちは出さない。
- * リンクが1本も無いのに「適格販売により収入を得ています」と書くのは事実に反するため。
+ * キャンペーンの「今」。テストだけ KAKEI_NOW（ISO 8601）で固定できる。
+ * 未指定なら実行時刻。終了判定は campaigns.json の +09:00 を絶対時刻に直して比べる。
+ */
+function campaignNowMs() {
+  if (!process.env.KAKEI_NOW) return Date.now();
+  return Date.parse(process.env.KAKEI_NOW);
+}
+
+const campaignProgram = loadCampaigns(CONTENT, campaignNowMs());
+
+/**
+ * フッターの開示文言。affiliateEnabled=false のうちは、もしも側の文は出さない。
+ * リンクが1本も無いのに収入を得ているとは書かない。
+ *
+ * Amazon の定型開示はここには置かない。campaigns.json が有効で、期限内の
+ * キャンペーンが1件以上あるときだけ campaignProgram.disclosureHtml を足す。
  *
  * ⚠️ ここが止めるのは**出力側だけ**。原稿に同じことを書いたら素通りするので、
- * 原稿側は assertNoPrematureDisclosure が見ている。
+ * 原稿側は assertNoPrematureDisclosure と assertNoRawAmazon が見ている。
  */
-const disclosureHtml = site.affiliateEnabled
-  ? `<p class="disclosure">${esc(site.affiliateDisclosure)}</p>`
-  : '';
+const disclosureHtml =
+  (site.affiliateEnabled ? `<p class="disclosure">${esc(site.affiliateDisclosure)}</p>` : '') +
+  campaignProgram.disclosureHtml;
 
 /**
  * 広告であることの表示（ステマ規制）。**広告リンクを含むページに必ず付ける。**
  * affiliateEnabled=false のあいだは、リンクが無いことをそのまま書く。
+ * 期間限定キャンペーンだけが出るページは、pending 文だと「リンクは無い」と嘘になるので実表記にする。
  *
  * 付け忘れは assertAdDisclosure が出力HTMLを見て落とす。
  */
-const prNoticeHtml = site.affiliateEnabled
-  ? `<p class="pr-notice">${esc(site.prLabel)}</p>`
-  : `<p class="pr-notice pr-notice--pending">現在このページに広告リンクはありません（ASPと提携する前の状態です）。</p>`;
+const prNoticeReal = `<p class="pr-notice">${esc(site.prLabel)}</p>`;
+const prNoticePending =
+  '<p class="pr-notice pr-notice--pending">現在このページに広告リンクはありません（ASPと提携する前の状態です）。</p>';
+const prNoticeHtml = site.affiliateEnabled ? prNoticeReal : prNoticePending;
 
 /**
  * Cloudflare Web Analytics のビーコン。ここで測るのは訪問の数だけ。
@@ -1017,6 +1037,7 @@ marked.setOptions({ gfm: true, breaks: false });
 const articles = readDocs('articles', ['category', 'sources', 'checkedAt', 'eyecatch']);
 const pages = readDocs('pages');
 assertNoPrematureDisclosure([...articles, ...pages]);
+assertNoRawAmazon([...articles, ...pages], site.affiliateDisclosure);
 assertAnalyticsClaims([...articles, ...pages]);
 assertNoEmptyCategories(articles);
 for (const a of articles) {
@@ -1102,6 +1123,7 @@ const common = {
   disclosure: disclosureHtml,
   sns: snsHtml,
   analytics: analyticsHtml,
+  campaignScript: campaignProgram.script,
   ogImage: ORIGIN + site.defaultOgImage,
 };
 
@@ -1166,12 +1188,16 @@ for (const a of articles) {
     '',
   );
   // 広告が1つも描画されない記事に「広告が含まれます」とは書かない（台帳にバナーが無い検査用も含む）。
+  const campaignHtml = campaignProgram.html;
   const articleHasAd =
-    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml) ||
+    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml || campaignHtml) ||
     html.includes('class="af-card') ||
     html.includes('class="buy"') ||
     html.includes('af-banner-only');
-  const articlePr = site.affiliateEnabled ? (articleHasAd ? prNoticeHtml : '') : prNoticeHtml;
+  // キャンペーン枠は本文の H2 間広告（最大3）にも左右レールにも数えない。記事末の1枠。
+  const articlePr = site.affiliateEnabled
+    ? (articleHasAd ? prNoticeReal : '')
+    : (campaignHtml ? prNoticeReal : prNoticePending);
   const cname = catName(a.category);
 
   // 関連記事は同じカテゴリを優先し、足りない分だけ他カテゴリで埋める。
@@ -1200,8 +1226,8 @@ for (const a of articles) {
     `<p class="verify"><span class="badge badge--checked">✓確認日 <time datetime="${esc(a.checkedAt)}">${esc(a.checkedAt)}</time></span>` +
     `<span class="badge">出典${sourceCount(a)}件</span></p>` +
     pointsBox(a) +
-    // PR表記: affiliateEnabled 時は全記事に広告（マーカー or デフォルト）を出すので常に出す。
-    // affiliateEnabled=false のあいだは pending 版の注記を全記事に出す。
+    // PR表記: affiliateEnabled 時は広告（マーカー or デフォルト or キャンペーン）がある記事だけ出す。
+    // affiliateEnabled=false でキャンペーンも無いあいだは pending 版の注記を出す。
     // 広告1枚は見出し直下（アイキャッチの前）。画像と目次の下に置くとモバイルではフォールド下になる。
     articlePr +
     leadAdHtml +
@@ -1213,6 +1239,7 @@ for (const a of articles) {
     (related.length
       ? `<section class="related"><h2 class="related__title">関連記事</h2>${postListHtml(related, 'related__list')}</section>`
       : '') +
+    campaignHtml +
     `</article>`;
   assertNoRawInlineAd(articleHtml, a.file);
   const articleCrumbs = [
@@ -1275,7 +1302,7 @@ for (const p of pages) {
     `<article class="post"><h1>${esc(p.title)}</h1>` +
     `<p class="dates"><time datetime="${esc(p.updated)}">更新 ${esc(p.updated)}</time></p>` +
     (p.body.includes('[[AF:') ? prNoticeHtml : '') +
-    `${breakJapaneseSentences(resolveLinks(parsed.html))}</article>`;
+    `${applyDisclosureMarker(breakJapaneseSentences(resolveLinks(parsed.html)), campaignProgram.disclosureHtml)}</article>`;
   assertAdDisclosure(pageHtml, p.file);
 
   writeFile(
@@ -1336,7 +1363,8 @@ for (const c of site.categories) {
         `<h1>${esc(c.name)}の記事一覧</h1>` +
         categoryTabs(c.slug) +
         `<p class="lead">${esc(c.name)}に関する記事の一覧です。金額・要件には、出典URLと確認日を添えています。</p>` +
-        articleCards(list),
+        articleCards(list) +
+        campaignProgram.html,
       year: String(new Date().getFullYear()),
     }),
   );
@@ -1448,7 +1476,8 @@ writeFile(
       `<p class="lead">${esc(site.description)}</p></section>` +
       (homeAf.body ? homeAf.body + '\n' : '') +
       categoryTabs('') +
-      articleCards(byRecent),
+      articleCards(byRecent) +
+      campaignProgram.html,
     year: String(new Date().getFullYear()),
   }),
 );
@@ -1550,3 +1579,10 @@ copyDir(path.join(ROOT, 'public'), DIST);
 console.log(`built: ${articles.length} article(s), ${pages.length} page(s), ${site.categories.length} category page(s)`);
 for (const a of articles) console.log(`  /${a.slug}/  ${a.title}`);
 if (!site.affiliateEnabled) console.log('\n注意: affiliateEnabled=false のため、リンク位置はプレースホルダで出力しています。');
+if (campaignProgram.reason === 'live') {
+  console.log(`キャンペーン: ${campaignProgram.count}件（tag=${campaignProgram.trackingId}）`);
+} else if (campaignProgram.reason === 'gated') {
+  console.log('注意: 期間限定キャンペーンは enabled と trackingId が揃っていないため出力していません。');
+} else if (campaignProgram.reason === 'expired' || campaignProgram.reason === 'outside') {
+  console.log('注意: 期間限定キャンペーンは表示期間の外のため出力していません。');
+}

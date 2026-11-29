@@ -1,0 +1,46 @@
+{
+  "//file": "期間限定キャンペーンの唯一のスイッチ。enabled を false にするか trackingId を空にすると、リンクもアソシエイト表記もビルド結果から消える。終了日時を過ぎたキャンペーンは、フラグが true でも出さない。",
+  "//enabled": "true かつ trackingId が有効なときだけ出力する。どちらか欠けたら出さない。",
+  "enabled": true,
+  "//trackingId": "家計の制度ログ専用。Amazonアソシエイト・セントラルで https://kakei.nexeed-lab.com を登録したあと発行（2026-11-29）。空文字・-22 で終わらない文字列は無効。",
+  "trackingId": "kakeinoseido-22",
+  "//heading": "枠の見出し。おすすめ・比較にはしない。",
+  "heading": "Kindleの期間限定キャンペーン",
+  "//associateDisclosure": "Amazonアソシエイトの定型開示。この文が無いとビルドは落ちる。原稿（about / privacy / site.json）には直書きしない。",
+  "associateDisclosure": "Amazonのアソシエイトとして、家計の制度ログは適格販売により収入を得ています。",
+  "//priceNote": "個別の書籍価格は書かない。数字はキャンペーンの案内であり、最新条件はリンク先で確認する。",
+  "priceNote": "割引率・ポイント還元率・月額・対象になるかは変わります。最新の価格と適用条件は、リンク先のAmazonの画面で確認してください。個別の書籍の価格は掲載していません。",
+  "//startsAt": "開始は公式URLの ref に含まれる BFCM26_11201207（2026-11-20 から 2026-12-07）に合わせた。終了日時はキャンペーン案内の 2026-12-07 23:59 JST。",
+  "campaigns": [
+    {
+      "id": "kindle-plus-99",
+      "title": "Kindle+（旧Kindle Unlimited）最初の3か月99円",
+      "url": "https://www.amazon.co.jp/kindle-dbs/hz/subscribe/ku/ref=abptr_tw_s_ajpk_jp_kuhve_BFCM26_11201207",
+      "startsAt": "2026-11-20T00:00:00+09:00",
+      "endsAt": "2026-12-07T23:59:59+09:00",
+      "endsLabel": "2026年12月7日（月）23:59まで",
+      "detail": "通常月額980円で、期間終了後は自動更新です。最初の3か月が99円になるかは、ログイン後の登録画面により異なります。",
+      "linkLabel": "Kindle+の登録画面を開く"
+    },
+    {
+      "id": "kindle-bf-80off",
+      "title": "Kindle本ブラックフライデーセール 最大80%OFF",
+      "url": "https://www.amazon.co.jp/amz-books/book-deals/?_encoding=UTF8&node=224494087051",
+      "startsAt": "2026-11-20T00:00:00+09:00",
+      "endsAt": "2026-12-07T23:59:59+09:00",
+      "endsLabel": "2026年12月7日（月）23:59まで",
+      "detail": "対象のKindle本が最大80%OFFになるセールです。対象作品と割引率はリンク先の画面で確認してください。",
+      "linkLabel": "セールの対象を見る"
+    },
+    {
+      "id": "kindle-bf-50point",
+      "title": "Kindle本 50%ポイント還元",
+      "url": "https://www.amazon.co.jp/amz-books/book-deals/?_encoding=UTF8&node=224493902051",
+      "startsAt": "2026-11-20T00:00:00+09:00",
+      "endsAt": "2026-12-07T23:59:59+09:00",
+      "endsLabel": "2026年12月7日（月）23:59まで",
+      "detail": "対象のKindle本が50%ポイント還元になる案内です。対象作品と還元率はリンク先の画面で確認してください。",
+      "linkLabel": "ポイント還元の対象を見る"
+    }
+  ]
+}
