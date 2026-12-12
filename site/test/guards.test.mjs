@@ -363,8 +363,12 @@ test('左右レールは縦長（160x600/120x600/300x600）のみ・追従/内�
 
 // ---- 期間限定キャンペーン（Amazon）。本番の campaigns.json を重ね、フラグと時刻だけ変える。
 
-const CAMPAIGN_END = '2026-12-07T23:59:59+09:00';
-const CAMPAIGN_END_MS = Date.parse(CAMPAIGN_END);
+const KINDLE_END = '2026-12-07T23:59:59+09:00';
+const AUDIBLE_END = '2026-12-23T23:59:59+09:00';
+const MUSIC_END = '2027-01-11T23:59:59+09:00';
+const KINDLE_END_MS = Date.parse(KINDLE_END);
+const AUDIBLE_END_MS = Date.parse(AUDIBLE_END);
+const MUSIC_END_MS = Date.parse(MUSIC_END);
 const DISCLOSURE = 'Amazonのアソシエイトとして、家計の制度ログは適格販売により収入を得ています。';
 
 const ABOUT_FIXTURE = `---
@@ -428,6 +432,13 @@ function amazonHrefs(html) {
     .filter((href) => href.includes('amazon.co.jp'));
 }
 
+function campaignNames(html) {
+  const start = html.indexOf('<aside class="campaign"');
+  if (start === -1) return [];
+  const block = html.slice(start, html.indexOf('</aside>', start) + '</aside>'.length);
+  return [...block.matchAll(/<p class="campaign__name">([^<]*)<\/p>/g)].map((m) => m[1]);
+}
+
 function assertCampaignBelowH1(html, where) {
   const h1 = html.search(/<h1[\s>]/);
   const camp = html.indexOf('data-campaign-root');
@@ -460,9 +471,9 @@ test('キャンペーンが enabled:true でも trackingId が空なら出ない
   for (const f of htmlFiles(r.dist)) assertNoAmazon(fs.readFileSync(f, 'utf8'), f);
 });
 
-test('期限内は3キャンペーンが tag 付きで出て、h1 より下・開示と終了日時と対象者注記がある', () => {
+test('期限内は5キャンペーンが tag 付きで出て、h1 より下・開示と終了日時と対象者注記がある', () => {
   const r = buildCampaignCase('live', { enabled: true, trackingId: 'kakeinoseido-22' }, {
-    KAKEI_NOW: '2026-11-29T12:00:00+09:00',
+    KAKEI_NOW: '2026-12-01T12:00:00+09:00',
   });
   assert.equal(r.code, 0, r.stderr);
   const home = fs.readFileSync(path.join(r.dist, 'index.html'), 'utf8');
@@ -475,7 +486,7 @@ test('期限内は3キャンペーンが tag 付きで出て、h1 より下・�
 
   for (const html of [home, article, category]) {
     const hrefs = amazonHrefs(html);
-    assert.equal(hrefs.length, 3, hrefs.join('\n'));
+    assert.equal(hrefs.length, 5, hrefs.join('\n'));
     const urls = hrefs.map((href) => new URL(href));
     for (const u of urls) {
       assert.equal(u.protocol, 'https:');
@@ -485,17 +496,33 @@ test('期限内は3キャンペーンが tag 付きで出て、h1 より下・�
     const plus = urls.find((u) => u.pathname.includes('/kindle-dbs/hz/subscribe/ku/ref=abptr_tw_s_ajpk_jp_kuhve_BFCM26_11201207'));
     const off = urls.find((u) => u.searchParams.get('node') === '224494087051');
     const point = urls.find((u) => u.searchParams.get('node') === '224493902051');
+    const audible = urls.find((u) => u.pathname === '/hz/audible/mlp');
+    const music = urls.find((u) => u.pathname === '/music/unlimited');
     assert.ok(plus, 'Kindle+ のURLがない');
     assert.equal([...plus.searchParams.keys()].join(','), 'tag');
     assert.ok(off, '80%OFF のURLがない');
     assert.equal(off.searchParams.get('_encoding'), 'UTF8');
     assert.ok(point, '50%ポイントのURLがない');
     assert.equal(point.searchParams.get('_encoding'), 'UTF8');
+    assert.ok(audible, 'Audible のURLがない');
+    assert.equal([...audible.searchParams.keys()].join(','), 'tag');
+    assert.ok(music, 'Music Unlimited のURLがない');
+    assert.equal([...music.searchParams.keys()].join(','), 'tag');
     assert.match(html, /Kindle\+（旧Kindle Unlimited）最初の3か月99円/);
     assert.match(html, /最大80%OFF/);
     assert.match(html, /50%ポイント還元/);
+    assert.match(html, /Audibleプレミアムプラン 最初の3か月月額99円/);
+    assert.match(html, /Amazon Music Unlimited 最初の3か月0円/);
     assert.match(html, /2026年12月7日（月）23:59まで/);
+    assert.match(html, /2026年12月23日（水）23:59まで/);
+    assert.match(html, /2027年1月11日（月）23:59まで/);
     assert.match(html, /通常月額980円/);
+    assert.match(html, /月額1,500円/);
+    assert.match(html, /月額1,180円/);
+    assert.match(html, /月額1,080円/);
+    assert.match(html, /500円分のAmazonギフトカード/);
+    assert.match(html, /30日間の無料体験とは併用できません/);
+    assert.match(html, /新規会員登録のみ/);
     assert.match(html, /自動更新/);
     assert.match(html, /ログイン後の登録画面により異なります/);
     assert.match(html, /個別の書籍の価格は掲載していません/);
@@ -503,11 +530,15 @@ test('期限内は3キャンペーンが tag 付きで出て、h1 より下・�
     assert.doesNotMatch(html, /誰でも99円/);
     assert.match(html, /target="_blank"/);
     assert.match(html, /rel="sponsored noopener noreferrer"/);
-    assert.match(html, new RegExp(`data-hide-after="${CAMPAIGN_END_MS}"`));
+    assert.match(html, new RegExp(`data-hide-after="${KINDLE_END_MS}"`));
+    assert.match(html, new RegExp(`data-hide-after="${AUDIBLE_END_MS}"`));
+    assert.match(html, new RegExp(`data-campaign-root data-hide-after="${MUSIC_END_MS}"`));
     assert.match(html, /Date\.now\(\)/);
     assert.doesNotMatch(html, /class="buy"[^>]*amazon\.co\.jp|amazon\.co\.jp[^"]*class="buy"/);
     const block = html.slice(html.indexOf('<aside class="campaign"'), html.indexOf('</aside>') + '</aside>'.length);
     assert.doesNotMatch(block, /class="af-card|class="buy"/);
+    assert.doesNotMatch(block, /誰でも/);
+    assert.doesNotMatch(block, /必ず/);
   }
 
   assert.match(article, /この記事には広告（アフィリエイトリンク）が含まれます/);
@@ -522,26 +553,90 @@ test('期限内は3キャンペーンが tag 付きで出て、h1 より下・�
   assert.doesNotMatch(gone, /amazon\.co\.jp/);
 });
 
-test('終了日時ちょうどは表示し、1ミリ秒後と期限後はリンクも開示も出さない', () => {
-  const atEnd = buildCampaignCase('at-end', { enabled: true, trackingId: 'kakeinoseido-22' }, {
-    KAKEI_NOW: CAMPAIGN_END,
+test('終了日時ちょうどはその件を表示し、1ミリ秒後はその件だけ消える', () => {
+  const atKindleEnd = buildCampaignCase('at-kindle-end', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: KINDLE_END,
   });
-  assert.equal(atEnd.code, 0, atEnd.stderr);
-  assert.match(fs.readFileSync(path.join(atEnd.dist, 'index.html'), 'utf8'), /tag=kakeinoseido-22/);
+  assert.equal(atKindleEnd.code, 0, atKindleEnd.stderr);
+  const atEndHtml = fs.readFileSync(path.join(atKindleEnd.dist, 'index.html'), 'utf8');
+  assert.equal(campaignNames(atEndHtml).length, 5);
+  assert.match(atEndHtml, /Kindle\+（旧Kindle Unlimited）最初の3か月99円/);
 
-  for (const [name, now] of [
-    ['plus-1ms', '2026-12-07T23:59:59.001+09:00'],
-    ['next-day', '2026-12-08T00:00:00+09:00'],
-  ]) {
-    const r = buildCampaignCase(name, { enabled: true, trackingId: 'kakeinoseido-22' }, { KAKEI_NOW: now });
-    assert.equal(r.code, 0, r.stderr);
-    for (const f of htmlFiles(r.dist)) assertNoAmazon(fs.readFileSync(f, 'utf8'), `${name} ${f}`);
-  }
+  const plus1 = buildCampaignCase('kindle-plus-1ms', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2026-12-07T23:59:59.001+09:00',
+  });
+  assert.equal(plus1.code, 0, plus1.stderr);
+  const plusHtml = fs.readFileSync(path.join(plus1.dist, 'index.html'), 'utf8');
+  const names = campaignNames(plusHtml);
+  assert.deepEqual(names, [
+    'Audibleプレミアムプラン 最初の3か月月額99円',
+    'Amazon Music Unlimited 最初の3か月0円',
+  ]);
+  assert.match(plusHtml, /アソシエイトとして/);
+  assert.doesNotMatch(plusHtml, /Kindle/);
+
+  const atMusicEnd = buildCampaignCase('at-music-end', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: MUSIC_END,
+  });
+  assert.equal(atMusicEnd.code, 0, atMusicEnd.stderr);
+  const musicEndHtml = fs.readFileSync(path.join(atMusicEnd.dist, 'index.html'), 'utf8');
+  assert.deepEqual(campaignNames(musicEndHtml), ['Amazon Music Unlimited 最初の3か月0円']);
+  assert.match(musicEndHtml, /tag=kakeinoseido-22/);
+
+  const afterMusic = buildCampaignCase('music-plus-1ms', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2027-01-11T23:59:59.001+09:00',
+  });
+  assert.equal(afterMusic.code, 0, afterMusic.stderr);
+  for (const f of htmlFiles(afterMusic.dist)) assertNoAmazon(fs.readFileSync(f, 'utf8'), f);
 });
 
-test('開始前はキャンペーンを出さない', () => {
+test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日はMusicだけ、2027年1月12日は出さない', () => {
+  const cases = [
+    {
+      name: 'dec-8',
+      now: '2026-12-08T00:00:00+09:00',
+      names: [
+        'Audibleプレミアムプラン 最初の3か月月額99円',
+        'Amazon Music Unlimited 最初の3か月0円',
+      ],
+      hideAfter: [AUDIBLE_END_MS, MUSIC_END_MS],
+    },
+    {
+      name: 'dec-24',
+      now: '2026-12-24T00:00:00+09:00',
+      names: ['Amazon Music Unlimited 最初の3か月0円'],
+      hideAfter: [MUSIC_END_MS],
+    },
+  ];
+  for (const c of cases) {
+    const r = buildCampaignCase(c.name, { enabled: true, trackingId: 'kakeinoseido-22' }, { KAKEI_NOW: c.now });
+    assert.equal(r.code, 0, r.stderr);
+    const home = fs.readFileSync(path.join(r.dist, 'index.html'), 'utf8');
+    const article = fs.readFileSync(path.join(r.dist, 'zeikin/seido-ok/index.html'), 'utf8');
+    for (const html of [home, article]) {
+      assert.deepEqual(campaignNames(html), c.names, c.name);
+      assert.doesNotMatch(html, /Kindle/, c.name);
+      assert.match(html, /アソシエイトとして/, c.name);
+      assert.match(html, new RegExp(`data-campaign-root data-hide-after="${MUSIC_END_MS}"`), c.name);
+      for (const ms of c.hideAfter) {
+        assert.match(html, new RegExp(`data-hide-after="${ms}"`), `${c.name} ${ms}`);
+      }
+      if (!c.hideAfter.includes(KINDLE_END_MS)) {
+        assert.doesNotMatch(html, new RegExp(`data-hide-after="${KINDLE_END_MS}"`), c.name);
+      }
+    }
+  }
+
+  const gone = buildCampaignCase('jan-12', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2027-01-12T00:00:00+09:00',
+  });
+  assert.equal(gone.code, 0, gone.stderr);
+  for (const f of htmlFiles(gone.dist)) assertNoAmazon(fs.readFileSync(f, 'utf8'), f);
+});
+
+test('どのキャンペーンも始まる前は出さない', () => {
   const r = buildCampaignCase('before', { enabled: true, trackingId: 'kakeinoseido-22' }, {
-    KAKEI_NOW: '2026-11-19T23:59:59+09:00',
+    KAKEI_NOW: '2026-11-17T09:59:59+09:00',
   });
   assert.equal(r.code, 0, r.stderr);
   for (const f of htmlFiles(r.dist)) assertNoAmazon(fs.readFileSync(f, 'utf8'), f);
@@ -591,12 +686,14 @@ test('閲覧中に終了日時を過ぎると、クライアント側スクリ�
   assert.equal(root.removed, true);
 });
 
-test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら3件と開示が出る', () => {
+test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら5件と開示が出る', () => {
   const cfg = JSON.parse(fs.readFileSync(path.join(SITE, 'content/campaigns.json'), 'utf8'));
   assert.equal(cfg.enabled, true);
   assert.equal(cfg.trackingId, 'kakeinoseido-22');
-  assert.equal(cfg.campaigns.length, 3);
-  assert.equal(cfg.campaigns.every((c) => c.endsAt === CAMPAIGN_END), true);
+  assert.equal(cfg.campaigns.length, 5);
+  assert.equal(cfg.campaigns.filter((c) => c.endsAt === KINDLE_END).length, 3);
+  assert.equal(cfg.campaigns.find((c) => c.id === 'audible-premium-99').endsAt, AUDIBLE_END);
+  assert.equal(cfg.campaigns.find((c) => c.id === 'music-unlimited-3months').endsAt, MUSIC_END);
   const site = JSON.parse(fs.readFileSync(path.join(SITE, 'content/site.json'), 'utf8'));
   assert.doesNotMatch(site.affiliateDisclosure, /Amazonのアソシエイト/);
 
@@ -610,16 +707,18 @@ test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら3
       KAKEI_TEST: '1',
       KAKEI_CONTENT: path.join(SITE, 'content'),
       KAKEI_DIST: dist,
-      KAKEI_NOW: '2026-11-29T12:00:00+09:00',
+      KAKEI_NOW: '2026-12-01T12:00:00+09:00',
     },
   });
   assert.equal(r.status, 0, r.stderr);
   const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
   assertCampaignBelowH1(home, 'prod home');
   const hrefs = amazonHrefs(home);
-  assert.equal(hrefs.length, 3);
+  assert.equal(hrefs.length, 5);
   assert.deepEqual([...new Set(hrefs.map((href) => new URL(href).searchParams.get('tag')))], ['kakeinoseido-22']);
   assert.match(home, /2026年12月7日（月）23:59まで/);
+  assert.match(home, /2026年12月23日（水）23:59まで/);
+  assert.match(home, /2027年1月11日（月）23:59まで/);
   assert.match(home, /ログイン後の登録画面により異なります/);
   assert.match(home, new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   const about = fs.readFileSync(path.join(dist, 'about/index.html'), 'utf8');
