@@ -6,22 +6,22 @@ category: shisan
 eyecatch: /img/eyecatch/shisan-ideco-nenmatsu-chosei.jpg
 eyecatchAlt: 暗めの木の机に白紙の封筒と、白紙の用紙をはさんだクリップボード、ペン、電卓、卓上カレンダーが置かれた写真。
 published: 2026-10-28
-updated: 2026-10-28
+updated: 2026-12-13
 sources: https://www.ideco-koushiki.jp/library/ | https://www.ideco-koushiki.jp/library/pdf/faq_kojyo.pdf | https://www.ideco-koushiki.jp/news/procedure/ | https://www.ideco-koushiki.jp/library/pdf/notice202612-01.pdf | https://www.ideco-koushiki.jp/library/pdf/notice202612-02.pdf | https://www.nta.go.jp/taxes/shiraberu/taxanswer/shotoku/1135.htm | https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/gensen/annai/1648_05.htm | https://www.nta.go.jp/users/gensen/nencho/index/shikata.htm | https://www.nta.go.jp/taxes/tetsuzuki/shinsei/annai/gensen/pdf/2026bun_04.pdf
-checkedAt: 2026-10-28
-revisionAt: 2026-12-01
+checkedAt: 2026-12-13
+revisionAt: 2027-10-01
 ---
 
 会社員のiDeCoの年末調整は、**掛金をどう払っているか**で手続きが分かれます。給与天引きなら本人の申告は要らず、口座振替なら控除証明書を勤務先に出します。
 
-この記事は、国民年金基金連合会（iDeCo公式サイト）と国税庁に**実際に書いてある文言だけ**で組み立てています。2026-10-28 に各ページを取得して確認しました。掛金の上限額は [iDeCoの掛金上限の記事](/shisan/ideco-jougen/) に、2026年12月からの掛金額変更の手続きは [iDeCo 2026年12月改正の手続きの記事](/shisan/ideco-kaisei-tetsuzuki/) に分けてあります。ここでは年末調整の手続きに絞ります。
+この記事は、国民年金基金連合会（iDeCo公式サイト）と国税庁に**実際に書いてある文言だけ**で組み立てています。2026-12-13 に各ページを取得して確認しました。掛金の上限額は [iDeCoの掛金上限の記事](/shisan/ideco-jougen/) に、2026年12月からの掛金額変更の手続きは [iDeCo 2026年12月改正の手続きの記事](/shisan/ideco-kaisei-tetsuzuki/) に分けてあります。ここでは年末調整の手続きに絞ります。
 
 ## 先に結論 ― 払い方で、やることが変わる
 
 ```seido
 制度: iDeCo掛金の年末調整（小規模企業共済等掛金控除）
 根拠: https://www.ideco-koushiki.jp/library/
-確認日: 2026-10-28
+確認日: 2026-12-13
 lead: 会社員（第2号被保険者）のiDeCo掛金を、年末調整で控除するときの手続き
 控除される金額: その年に支払った掛金の全額
 給与天引き（事業主払込）: 個人での申告手続きは不要
@@ -56,7 +56,7 @@ iDeCo公式サイトは、控除の仕組みをこう説明しています。
 
 次に、口座振替（個人払込）の場合です。
 
-> （ハガキ）年末調整の際に、国民年金基金連合会が発行する「小規模企業共済等掛金払込証明書」に記載のある掛金の合計金額を「給与所得者の保険料控除申告書」の小規模企業共済等掛金控除（個人型年金加入者掛金）欄に記入のうえ、「小規模企業共済等掛金払込証明書」を添付し お勤め先 に提出してください。
+> （ハガキ）年末調整の際に、掛金の合計金額を「給与所得者の保険料控除申告書」の小規模企業共済等掛金控除（個人型年金加入者掛金）欄に記入のうえ、「小規模企業共済等掛金払込証明書」を添付しお勤め先に提出してください。
 
 自分がどちらの払い方か分からないときは、iDeCoの受付金融機関（運営管理機関）か、勤務先の給与担当に確認するのが確実です。
 
@@ -154,7 +154,7 @@ iDeCo公式サイトは、控除の仕組みをこう説明しています。
 
 ## 2026年12月の改正は、令和8年分の年末調整に影響するか
 
-2026年12月分からiDeCoの拠出限度額が引き上げられます。iDeCo公式サイトのお知らせには、こう書かれています。
+拠出限度額の引き上げは、2026年12月1日に施行されました。いつの掛金から変わるかは、iDeCo公式サイトのお知らせにこう書かれています。
 
 > 2026年12月分（2027年１月引き落とし分）からiDeCoの拠出限度額が引き上げられます。
 
@@ -181,7 +181,7 @@ iDeCo公式サイトは、控除の仕組みをこう説明しています。
 
 ## 出典
 
-すべて 2026-10-28 に取得して確認しました。
+すべて 2026-12-13 に取得して確認しました。
 
 - iDeCo公式サイト「ライブラリ」（4. 所得控除の手続きについて） https://www.ideco-koushiki.jp/library/
 - iDeCo公式サイト「小規模企業共済等掛金払込証明書（控除証明書）に関するよくあるご質問（令和８年版）」 https://www.ideco-koushiki.jp/library/pdf/faq_kojyo.pdf

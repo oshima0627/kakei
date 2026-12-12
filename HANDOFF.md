@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-12-01**
+最終更新: **2026-12-13**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -21,7 +21,7 @@
 | Amazon | アソシエイト直掲載。トラッキングID `kakeinoseido-22`（`kakei.nexeed-lab.com` 登録済み）。スイッチは `site/content/campaigns.json` だけ |
 | 計測 | Cloudflare Web Analytics 稼働中 |
 
-**今日の JST は 2026-12-01。** iDeCo 3本の `revisionAt` がこの日なので、`node build.mjs` は `shisan-ideco-jougen.md` で落ちる（他の2本も同じ日で、先に落ちるため到達しない）。本文も `revisionAt` も触っていない。ガードは弱めていない。
+**今日の JST は 2026-12-13。** iDeCo 3本は施行済みの書き方に直し、`checkedAt` は 2026-12-13。`node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible と Amazon Music Unlimited の2件。
 
 ## 期間限定キャンペーン（2026-12-01）
 
@@ -56,13 +56,13 @@
 ## 公開前の確認
 
 ```
-cd site && node --test test/guards.test.mjs    # 2026-12-01 は 50 件中 48 pass。落ちる2件は下の iDeCo
-node build.mjs                                   # 同じ理由で落ちる
+cd site && node --test test/guards.test.mjs    # 2026-12-13 は 50 pass
+node build.mjs                                   # 32本。キャンペーンは期限内の2件（Audible・Music）
 cd .. && python3 tools/verify-quotes.py <ファイル名>.md
 git checkout tools/__pycache__                  # verify-quotes が pyc を書き換えるため、commit に入れない
 ```
 
-落ちる2件はどちらも `shisan-ideco-jougen.md` の `revisionAt（2026-12-01）を過ぎています`。キャンペーンのテスト（fixture）は通っている。本番コンテンツをビルドするテストは、HTML を見る前にこのガードで止まる。
+iDeCo 3本の引用は 2026-12-13 に取り直して 77行とも一致。
 
 - `revisionAt` は **ビルド日（JST）より後**でないとビルドが落ちる。直近の期日は下の表。
 - 環境によっては `git push` の認証ヘルパー（`/usr/bin/gh`）が無い。その場合は `git -c credential.helper='!/home/box/.local/bin/gh auth git-credential' push origin main` を指定する。
@@ -71,7 +71,8 @@ git checkout tools/__pycache__                  # verify-quotes が pyc を書�
 
 | slug | revisionAt |
 |---|---|
-| `shisan/ideco-jougen`、`shisan/ideco-kaisei-tetsuzuki`、`shisan/ideco-nenmatsu-chosei` | **2026-12-01**（今日。ビルドが落ちる。承認待ちで未更新） |
+| `shisan/ideco-jougen` | **2027-12-01**（施行から1年。限度額のページを読み直す） |
+| `shisan/ideco-kaisei-tetsuzuki`、`shisan/ideco-nenmatsu-chosei` | **2027-10-01**（回数特例の終了2027-11-30の前、および令和9年分の控除証明書の時期の前） |
 | `kyoikuhi/daisanshi-1000man-teigen` | **2027-01-01**（人口総合戦略・提言の続報で書き換え） |
 | `sozoku/akiya-3000man-koujo`、`shisan/taishoku-shotoku`、`zeikin/fuyou-no-kabe`、`zeikin/iryouhi-koujo`、`sozoku/sozokuzei-kiso-koujo`、`sozoku/seizen-zouyo-7nen` | 2027-01-01 |
 | `zeikin/furusato-kakutei-shinkoku` | 2027-02-01 |
@@ -84,7 +85,6 @@ git checkout tools/__pycache__                  # verify-quotes が pyc を書�
 
 ## 次にやること
 
-- iDeCo 3本は一次資料で確認して `checkedAt` と `revisionAt` を両方更新する。更新するまで本番ビルドとデプロイは止まる。本文は承認待ちのまま触っていない。
-- キャンペーンは件ごとに消える。Kindle は 2026-12-07、Audible は 2026-12-23、Music は 2027-01-11（いずれも 23:59:59 JST まで表示）。残す仕事は無い。
+- キャンペーンは件ごとに消える。Kindle は 2026-12-07 を過ぎたので出ていない。Audible は 2026-12-23、Music は 2027-01-11（いずれも 23:59:59 JST まで表示）。仕組みは残す。
 - 公開・大幅更新した URL は Search Console の URL 検査でインデックス登録をリクエストする。
 - 楽天ふるさと納税の「どこでもリンク」は、もしも管理画面で発行されたタグが手元に無いため未登録。
