@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-12-13**
+最終更新: **2026-12-19**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -18,19 +18,35 @@
 | デプロイ | **`main` への push で自動**（Cloudflare Workers Builds）。約1〜2分 |
 | 記事 | **32 本**（`zeikin` 8 ／ `kyoikuhi` 9 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 7） |
 | 広告 | `affiliateEnabled` は `true`。もしも（media 687816）で発行した11本が `links.json` にある。寸法帳(689246)・ドッグフード(7748)・もしも経由の Amazon(170) は使わない |
-| Amazon | アソシエイト直掲載。トラッキングID `kakeinoseido-22`（`kakei.nexeed-lab.com` 登録済み）。スイッチは `site/content/campaigns.json` だけ |
+| Amazon | アソシエイト直掲載。トラッキングID `kakeinoseido-22`。スイッチは `site/content/campaigns.json`。記事末の本の検索は `site/content/reading-paths.json` |
 | 計測 | Cloudflare Web Analytics 稼働中 |
 
-**今日の JST は 2026-12-13。** iDeCo 3本は施行済みの書き方に直し、`checkedAt` は 2026-12-13。`node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible と Amazon Music Unlimited の2件。
+**今日の JST は 2026-12-19。** `node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible と Amazon Music Unlimited の2件。
+
+Search Console（28日、2026-12-11まで）は 1クリック / 2,330表示 / 平均順位 26.8。表示の多い記事6本の title・見出し・冒頭を、検索語に寄せて書き換えた（2026-12-19、大島さんの承認）。title 凍結（2026-11-10まで）は期限が切れている。これ以外の title は、事実の誤りか同じ承認が無い限り動かさない。
+
+書き換えた slug: `shisan/ideco-nenmatsu-chosei`、`shisan/taishoku-shotoku`、`zeikin/seimei-hokenryo-koujo`、`kyoikuhi/kuni-kyouiku-loan`、`sozoku/sozoku-houki-kigen`、`sozoku/seizen-zouyo-7nen`。
+
+`zeikin/seimei-hokenryo-koujo` の新旧契約の合算は、国税庁 No.1140 の表が変わっていた。2026-12-19 に取得した表へ引用を合わせ、`checkedAt` もその日。23歳未満の扶養親族がいる生命保険料の欄は、6万円超と6万円以下の2行にまたがる。
+
+## 記事末の「次の一歩」（2026-12-19）
+
+関連記事の直後、キャンペーン枠の直前。`reading-paths.json` に slug がある記事だけ。`enabled: true` かつ `trackingId` が有効なときだけ出す。期限切れでキャンペーン件がゼロでも、本の検索リンクは残る（開示もその枠に出す）。`enabled` を外すか `trackingId` を空にすると、リンクも枠も消える。
+
+- 原稿に `amazon.co.jp` と「Amazonのアソシエイトとして…」は書かない。tag と開示は `campaigns.mjs` が付ける。
+- 特定の本の題名・著者・ASIN・価格は載せない。リンクは取得して確認した `www.amazon.co.jp` の本の検索（`i=stripbooks`）だけ。
+- 2026-12-19 に検索結果を確認した語: `iDeCo`、`退職所得`、`生命保険料控除`、`教育ローン`、`相続放棄`。
+- **生前贈与の検索は、この環境から開けなかった（503）。** `sozoku/seizen-zouyo-7nen` には URL を置かず、キャンペーンが生きているときだけ直後の枠への文を出す。開示文もその枠には出さない（リンクが無いため）。
+- キャンペーンが1件でも出ているときは、「直後の枠にもリンクがあります」と書く。
 
 ## 期間限定キャンペーン（2026-12-01）
 
-記事本文の広告カード（最大3）と左右レールには数えない別枠。見出しは「Amazonの期間限定キャンペーン」。
+記事本文の広告カード（最大3）と左右レールには数えない別枠。見出しは「Amazonの期間限定キャンペーン」。次の一歩の枠とも別。
 
-- 設定: `site/content/campaigns.json`。`enabled: true` かつ `trackingId: kakeinoseido-22`。どちらかを外すと、リンクも「Amazonのアソシエイトとして…」も出ない。
-- 配置: トップとカテゴリは記事カードの下。記事は関連記事の下。いずれも `<h1>` より下。サイトマップと 404 にはリンクを置かない。
-- 開示: 枠の末尾、全ページのフッター、運営者情報とプライバシーの `<!-- amazon-disclosure -->`。原稿と `site.json` の `affiliateDisclosure` には直書きしない。
-- 自動非表示: 件ごとの `endsAt`。過ぎたビルドはその件の HTML を出さない。閲覧中に期限を跨いだら、ページ末尾のスクリプトが `Date.now()` と各要素の `data-hide-after` を比べてその件だけ消す。枠と開示の `data-hide-after` は、そのビルドで出している件のいちばん遅い終了。件がゼロになったら枠も消す。同時刻ちょうどは表示し、1ミリ秒後から消す。
+- 設定: `site/content/campaigns.json`。`enabled: true` かつ `trackingId: kakeinoseido-22`。どちらかを外すと、キャンペーンのリンクもフッターの「Amazonのアソシエイトとして…」も出ない。
+- 配置: トップとカテゴリは記事カードの下。記事は関連記事と次の一歩の下。いずれも `<h1>` より下。サイトマップと 404 にはリンクを置かない。
+- 開示: キャンペーン枠の末尾、全ページのフッター、運営者情報とプライバシーの `<!-- amazon-disclosure -->`。本の検索リンクがある記事は、その枠にも同じ文を出す。原稿と `site.json` の `affiliateDisclosure` には直書きしない。
+- 自動非表示: 件ごとの `endsAt`。過ぎたビルドはその件の HTML を出さない。閲覧中に期限を跨いだら、ページ末尾のスクリプトが `Date.now()` と各要素の `data-hide-after` を比べてその件だけ消す。本の検索リンクに `data-hide-after` は付けない（空だと即消える）。
 - URL へは `tag=kakeinoseido-22` を `URL.searchParams` で足す。ホストは `www.amazon.co.jp` だけ。
 
 | id | 終了 | リンク先（tag を付与する前） |
@@ -39,30 +55,27 @@
 | `audible-premium-99` | `2026-12-23T23:59:59+09:00` | `https://www.amazon.co.jp/hz/audible/mlp` |
 | `music-unlimited-3months` | `2027-01-11T23:59:59+09:00` | `https://www.amazon.co.jp/music/unlimited` |
 
-確認日は 2026-12-01（ページ取得は 2026-11-30 22:33 UTC）。
+確認日は 2026-12-01（ページ取得は 2026-11-30 22:33 UTC）。Audible と Music の条件の内訳は git log の 2026-12-01 の記述を見る。Music の終了年は公式ページに無く、確認日の次の1月11日としている。
 
-- **Audible（公式で確認できた）:** amazon.co.jp の注意事項 `https://www.amazon.co.jp/b?ie=UTF8&node=224513005051` と、同じ文の `https://www.audible.co.jp/ep/BlackFriday_2026_TC`。受付は 2026-11-17 10:00 から 2026-12-23（水）23:59（日本時間）。プレミアムプランの最初の3か月が月額99円。対象者に500円分のギフトカード。30日間無料体験とは併用不可。4か月目から月額1,500円で自動更新。対象は、キャンペーンが出ている申込画面から登録した人。リンクは amazon.co.jp のキャンペーンページ（`/hz/audible/mlp`）。`tag` はリダイレクト先でも残る。audible.co.jp は使っていない（このモジュールは `www.amazon.co.jp` 以外を拒否する。この環境から audible.co.jp を開くと audible.com へ飛び、`tag` はアソシエイト用のクエリとして残らなかった）。
-- **Music（公式で確認できたことと、できなかったこと）:** `https://www.amazon.co.jp/music/unlimited` に「最初の3か月0円」「期間限定 1/11まで。」「新規会員登録のみ」。規約 `https://www.amazon.co.jp/music/i/unlimited-offer-terms` は個人プラン（月額）、新規登録のみ、終了後は月額1,180円（プライム会員は1,080円、税込）で自動更新、他キャンペーンと併用不可。**年も時刻も公式ページには無い。** 終了は、確認日の次の1月11日として 2027-01-11 23:59:59+09:00（表示は「23:59まで」。秒は Kindle と同じく、23:59 ちょうどを含むため）。**開始日時の記載は無い。** `startsAt` はページが公開中だった 2026-12-01 0:00 JST で、公式の開始日ではない。
-
-止めるときは `campaigns.json` の `enabled` を `false` にするか、`trackingId` を空にする。期限後は何もしなくても、切れた件から出なくなる。
+止めるときは `campaigns.json` の `enabled` を `false` にするか、`trackingId` を空にする。期限後は何もしなくても、切れた件から出なくなる。本の検索まで止めるときも、同じスイッチで消える。
 
 ## 守ること（要点。詳細は CLAUDE.md）
 
-- **title の変更は 2026-11-10 まで凍結**（commit 80ee5a7）。description も事実の誤りが無い限り変えない。新記事の title/description は自由。
 - 数字・日付・条件は一次資料を取得し直して確認する。引用は `tools/verify-quotes.py` と一致させる。
-- FP相談リンク（fp-madoguchi・hoken-total-pro）は **遺族年金と退職所得の2記事のみ**。
-- 本文の改行は句点（。！？）の直後だけ。広告は ASP 発行のものだけ（Amazon の tag 付与はこのキャンペーン枠に限る）。1記事のもしも広告は本文3＋レール2が上限。h1 より上には出さない。レールは縦長のみ。
+- FP相談リンク（fp-madoguchi・hoken-total-pro）は **遺族年金と退職所得の2記事のみ**。iDeCo には出さない。
+- 本文の改行は句点（。！？）の直後だけ。広告は ASP 発行のものだけ（Amazon の tag 付与はキャンペーン枠と `reading-paths.json` に限る）。1記事のもしも広告は本文3＋レール2が上限。h1 より上には出さない。レールは縦長のみ。
+- 教育費の本文バナーは学資金相談（garden-gakushi）だけ。同じバナーは繰り返さないので、国の教育ローンは本文1＋レール2のまま。
 
 ## 公開前の確認
 
 ```
-cd site && node --test test/guards.test.mjs    # 2026-12-13 は 50 pass
+cd site && node --test test/guards.test.mjs    # 2026-12-19 は 53 pass
 node build.mjs                                   # 32本。キャンペーンは期限内の2件（Audible・Music）
 cd .. && python3 tools/verify-quotes.py <ファイル名>.md
 git checkout tools/__pycache__                  # verify-quotes が pyc を書き換えるため、commit に入れない
 ```
 
-iDeCo 3本の引用は 2026-12-13 に取り直して 77行とも一致。
+2026-12-19 に照合し、触った6本は不一致 0。内訳: iDeCo年末調整 24、退職所得 25、生命保険料控除 24、国の教育ローン 32、相続放棄 37、生前贈与 20。
 
 - `revisionAt` は **ビルド日（JST）より後**でないとビルドが落ちる。直近の期日は下の表。
 - 環境によっては `git push` の認証ヘルパー（`/usr/bin/gh`）が無い。その場合は `git -c credential.helper='!/home/box/.local/bin/gh auth git-credential' push origin main` を指定する。
@@ -86,5 +99,6 @@ iDeCo 3本の引用は 2026-12-13 に取り直して 77行とも一致。
 ## 次にやること
 
 - キャンペーンは件ごとに消える。Kindle は 2026-12-07 を過ぎたので出ていない。Audible は 2026-12-23、Music は 2027-01-11（いずれも 23:59:59 JST まで表示）。仕組みは残す。
+- 生前贈与の本の検索URLは未確認。開ける環境で `www.amazon.co.jp` の検索を取り、`reading-paths.json` の `sozoku/seizen-zouyo-7nen` に足す。題名・価格は書かない。
 - 公開・大幅更新した URL は Search Console の URL 検査でインデックス登録をリクエストする。
 - 楽天ふるさと納税の「どこでもリンク」は、もしも管理画面で発行されたタグが手元に無いため未登録。

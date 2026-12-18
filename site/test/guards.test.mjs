@@ -399,7 +399,7 @@ function htmlFiles(dist) {
   return files;
 }
 
-function buildCampaignCase(name, overrides, env = {}) {
+function buildCampaignCase(name, overrides, env = {}, prepare) {
   const content = path.join(SITE, 'test/.out', `campaign-content-${name}`);
   const dist = path.join(SITE, 'test/.out', `campaign-dist-${name}`);
   fs.rmSync(content, { recursive: true, force: true });
@@ -409,6 +409,7 @@ function buildCampaignCase(name, overrides, env = {}) {
   fs.writeFileSync(path.join(content, 'pages/about.md'), ABOUT_FIXTURE);
   const base = JSON.parse(fs.readFileSync(path.join(SITE, 'content/campaigns.json'), 'utf8'));
   fs.writeFileSync(path.join(content, 'campaigns.json'), JSON.stringify({ ...base, ...overrides }));
+  if (prepare) prepare(content);
   const r = spawnSync(process.execPath, [path.join(SITE, 'build.mjs')], {
     cwd: SITE,
     encoding: 'utf8',
@@ -734,4 +735,107 @@ test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら5
   const cards = main.match(/<aside class="af-card\b/g) || [];
   assert.ok(cards.length <= 3, `本文広告カードが3を超えている: ${cards.length} ${article}`);
   assert.equal((main.match(/<aside class="campaign"/g) || []).length, 1);
+  assert.doesNotMatch(home, /class="reading"/);
+
+  const disclosureRe = new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const readingCases = [
+    ['shisan/ideco-nenmatsu-chosei/index.html', 'iDeCo'],
+    ['shisan/taishoku-shotoku/index.html', '退職所得'],
+    ['zeikin/seimei-hokenryo-koujo/index.html', '生命保険料控除'],
+    ['kyoikuhi/kuni-kyouiku-loan/index.html', '教育ローン'],
+    ['sozoku/sozoku-houki-kigen/index.html', '相続放棄'],
+  ];
+  for (const [rel, keyword] of readingCases) {
+    const html = fs.readFileSync(path.join(dist, rel), 'utf8');
+    const h1 = html.search(/<h1[\s>]/);
+    const start = html.indexOf('<aside class="reading"');
+    assert.ok(start > h1, `${rel}: 次の一歩が h1 より前`);
+    const block = html.slice(start, html.indexOf('</aside>', start));
+    assert.match(block, /広告/, rel);
+    assert.match(block, disclosureRe, rel);
+    assert.doesNotMatch(block, /\d+円/, rel);
+    const urls = amazonHrefs(block).map((href) => new URL(href));
+    assert.equal(urls.length, 1, rel);
+    assert.equal(urls[0].protocol, 'https:');
+    assert.equal(urls[0].hostname, 'www.amazon.co.jp');
+    assert.equal(urls[0].searchParams.get('tag'), 'kakeinoseido-22');
+    assert.equal(urls[0].searchParams.get('i'), 'stripbooks');
+    assert.equal(urls[0].searchParams.get('k'), keyword);
+    assert.match(block, /rel="sponsored noopener noreferrer"/);
+    assert.match(html, /期間限定の案内を出しているあいだは/);
+    assert.ok(html.indexOf('<aside class="campaign"') > start, `${rel}: キャンペーン枠が次の一歩より前`);
+  }
+  const seizen = fs.readFileSync(path.join(dist, 'sozoku/seizen-zouyo-7nen/index.html'), 'utf8');
+  const seizenStart = seizen.indexOf('<aside class="reading"');
+  assert.ok(seizenStart > seizen.search(/<h1[\s>]/));
+  const seizenBlock = seizen.slice(seizenStart, seizen.indexOf('</aside>', seizenStart));
+  assert.doesNotMatch(seizenBlock, /amazon\.co\.jp/);
+  assert.doesNotMatch(seizenBlock, /アソシエイトとして/);
+  assert.match(seizenBlock, /期間限定の案内を出しているあいだは/);
+  const idecoMd = fs.readFileSync(path.join(SITE, 'content/articles/shisan-ideco-nenmatsu-chosei.md'), 'utf8');
+  assert.doesNotMatch(idecoMd, /amazon\.co\.jp|アソシエイトとして/);
+});
+
+const READING_FIXTURE = {
+  heading: '読み終えたあとの次の一歩',
+  note: '個別の書籍の題名・著者・価格は載せていません。検索結果の並び、在庫、価格はリンク先の画面で確認してください。',
+  paths: [
+    {
+      slug: 'zeikin/seido-ok',
+      paragraphs: ['制度を確認したあとに、本で読み返す人もいます。'],
+      mentionCampaign: true,
+      links: [{ label: 'Amazonで「テスト」の本を探す', url: 'https://www.amazon.co.jp/s?k=test&i=stripbooks' }],
+    },
+  ],
+};
+
+test('reading-paths は enabled:false ならリンクも枠も出さない', () => {
+  const r = buildCampaignCase('reading-off', { enabled: false, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2026-12-01T12:00:00+09:00',
+  }, (content) => {
+    fs.writeFileSync(path.join(content, 'reading-paths.json'), JSON.stringify(READING_FIXTURE));
+  });
+  assert.equal(r.code, 0, r.stderr);
+  for (const f of htmlFiles(r.dist)) assertNoAmazon(fs.readFileSync(f, 'utf8'), f);
+  const article = fs.readFileSync(path.join(r.dist, 'zeikin/seido-ok/index.html'), 'utf8');
+  assert.doesNotMatch(article, /class="reading"/);
+});
+
+test('reading-paths は tag と開示を付け、h1 より下・キャンペーン枠の外に出す', () => {
+  const r = buildCampaignCase('reading-on', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2026-12-01T12:00:00+09:00',
+  }, (content) => {
+    fs.writeFileSync(path.join(content, 'reading-paths.json'), JSON.stringify(READING_FIXTURE));
+  });
+  assert.equal(r.code, 0, r.stderr);
+  const html = fs.readFileSync(path.join(r.dist, 'zeikin/seido-ok/index.html'), 'utf8');
+  const h1 = html.search(/<h1[\s>]/);
+  const start = html.indexOf('<aside class="reading"');
+  assert.ok(start > h1);
+  const block = html.slice(start, html.indexOf('</aside>', start));
+  const urls = amazonHrefs(block).map((href) => new URL(href));
+  assert.equal(urls.length, 1);
+  assert.equal(urls[0].hostname, 'www.amazon.co.jp');
+  assert.equal(urls[0].searchParams.get('tag'), 'kakeinoseido-22');
+  assert.equal(urls[0].searchParams.get('k'), 'test');
+  assert.equal(urls[0].searchParams.get('i'), 'stripbooks');
+  assert.match(block, new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.doesNotMatch(block, /\d+円/);
+  assert.equal((html.match(/<aside class="campaign"/g) || []).length, 1);
+  assert.equal(amazonHrefs(html).length, 6);
+  const home = fs.readFileSync(path.join(r.dist, 'index.html'), 'utf8');
+  assert.equal(amazonHrefs(home).length, 5);
+  assert.doesNotMatch(home, /class="reading"/);
+});
+
+test('reading-paths の url が www.amazon.co.jp 以外ならビルドが落ちる', () => {
+  const bad = structuredClone(READING_FIXTURE);
+  bad.paths[0].links[0].url = 'https://example.com/s?k=test';
+  const r = buildCampaignCase('reading-bad-host', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2026-12-01T12:00:00+09:00',
+  }, (content) => {
+    fs.writeFileSync(path.join(content, 'reading-paths.json'), JSON.stringify(bad));
+  });
+  assert.notEqual(r.code, 0);
+  assert.match(r.stderr, /www\.amazon\.co\.jp/);
 });
