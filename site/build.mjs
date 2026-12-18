@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { marked } from 'marked';
 import { toJstDateString } from './lib/date.mjs';
-import { applyDisclosureMarker, assertNoRawAmazon, loadCampaigns } from './lib/campaigns.mjs';
+import { applyDisclosureMarker, assertNoRawAmazon, loadCampaigns, loadReadingPaths } from './lib/campaigns.mjs';
 
 /**
  * **テスト専用の環境変数を、テスト以外では決定論的に落とす。**
@@ -102,6 +102,7 @@ function campaignNowMs() {
 }
 
 const campaignProgram = loadCampaigns(CONTENT, campaignNowMs());
+const readingPaths = loadReadingPaths(CONTENT);
 
 /**
  * フッターの開示文言。affiliateEnabled=false のうちは、もしも側の文は出さない。
@@ -1189,8 +1190,10 @@ for (const a of articles) {
   );
   // 広告が1つも描画されない記事に「広告が含まれます」とは書かない（台帳にバナーが無い検査用も含む）。
   const campaignHtml = campaignProgram.html;
+  // 本の検索リンクはキャンペーン枠の件数に数えない。h1 より下、関連記事の直後。
+  const readingHtml = readingPaths.htmlFor(a.slug, campaignProgram.active);
   const articleHasAd =
-    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml || campaignHtml) ||
+    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml || campaignHtml || readingHtml) ||
     html.includes('class="af-card') ||
     html.includes('class="buy"') ||
     html.includes('af-banner-only');
@@ -1239,6 +1242,7 @@ for (const a of articles) {
     (related.length
       ? `<section class="related"><h2 class="related__title">関連記事</h2>${postListHtml(related, 'related__list')}</section>`
       : '') +
+    readingHtml +
     campaignHtml +
     `</article>`;
   assertNoRawInlineAd(articleHtml, a.file);

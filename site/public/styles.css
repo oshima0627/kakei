@@ -949,14 +949,16 @@ h1 { font-weight: 700; }
 .site-footer { border-top: 1px solid var(--line); background: transparent; }
 
 /* ---- 期間限定キャンペーン（Amazon）。h1 より前には置かない。本文の広告カードとは別枠。 */
-.campaign {
+.campaign,
+.reading {
   margin: 2.75rem 0 0;
   padding: 1.05rem 1.15rem 1rem;
   background: var(--card, #fff);
   border: 1px solid var(--line);
   border-radius: var(--radius, 14px);
 }
-.campaign__kicker {
+.campaign__kicker,
+.reading__kicker {
   display: inline-block;
   margin: 0 0 .65rem;
   padding: .08em .55em;
@@ -969,7 +971,9 @@ h1 { font-weight: 700; }
   border-radius: 3px;
 }
 .post h2.campaign__title,
-h2.campaign__title {
+h2.campaign__title,
+.post h2.reading__title,
+h2.reading__title {
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.5;
@@ -980,18 +984,23 @@ h2.campaign__title {
   color: var(--fg-strong);
 }
 .campaign__list,
-.post .campaign__list {
+.post .campaign__list,
+.reading__list,
+.post .reading__list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
 .campaign__item,
-.post .campaign__item {
+.post .campaign__item,
+.reading__item,
+.post .reading__item {
   margin: 0;
   padding: .9rem 0;
   border-top: 1px solid var(--line);
 }
-.campaign p { margin: 0 0 .4rem; }
+.campaign p,
+.reading p { margin: 0 0 .4rem; }
 .campaign__name {
   font-size: .98rem;
   font-weight: 700;
@@ -1001,15 +1010,21 @@ h2.campaign__title {
 .campaign__detail,
 .campaign__until,
 .campaign__note,
-.campaign__disclosure {
+.campaign__disclosure,
+.reading__lead,
+.reading__note,
+.reading__disclosure {
   font-size: .82rem;
   line-height: 1.7;
   color: var(--muted-on-surface, var(--muted));
 }
 .campaign__until { font-weight: 700; color: var(--fg); }
 .campaign__note,
-.campaign__disclosure { margin-top: .85rem; }
-.campaign__link {
+.campaign__disclosure,
+.reading__note,
+.reading__disclosure { margin-top: .85rem; }
+.campaign__link,
+.reading__link {
   display: inline-block;
   margin-top: .15rem;
   padding: .08em .5em;
@@ -1021,9 +1036,12 @@ h2.campaign__title {
   text-decoration: none;
   line-height: 1.5;
 }
-.campaign__link::after { content: "\2197"; margin-left: .25em; font-weight: 400; }
+.campaign__link::after,
+.reading__link::after { content: "\2197"; margin-left: .25em; font-weight: 400; }
 .campaign__link:hover,
-.campaign__link:focus-visible {
+.campaign__link:focus-visible,
+.reading__link:hover,
+.reading__link:focus-visible {
   background: #f6c344;
   border-color: #c9992c;
   color: #2b1a00;

@@ -202,6 +202,152 @@ export function loadCampaigns(contentDir, nowMs) {
   return renderCampaignProgram(json, nowMs);
 }
 
+/**
+ * 記事末の「次の一歩」。キャンペーン枠とは別で、特定の本は選ばない。
+ * 出す条件は campaigns.json の enabled と有効な trackingId（期限切れの件が残っていても、本の検索リンクは出す）。
+ * 原稿に amazon.co.jp もアソシエイト表記も書かない。リンクと開示はこの関数が組む。
+ * リンクが1本も無い枠には、開示文を出さない。
+ */
+export function loadReadingPaths(contentDir) {
+  const file = path.join(contentDir, 'reading-paths.json');
+  if (!fs.existsSync(file)) return { htmlFor: () => '' };
+  const raw = fs.readFileSync(file, 'utf8');
+  if (raw.includes('Amazonのアソシエイト')) {
+    throw new Error(
+      'reading-paths.json にアソシエイト表記があります' +
+        ' / 対処: 表記は campaigns.json の associateDisclosure から、リンクがあるときだけ出す',
+    );
+  }
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`reading-paths.json を読めません: ${err.message}`);
+  }
+  const campFile = path.join(contentDir, 'campaigns.json');
+  if (!fs.existsSync(campFile)) return { htmlFor: () => '' };
+  let campaigns;
+  try {
+    campaigns = JSON.parse(fs.readFileSync(campFile, 'utf8'));
+  } catch (err) {
+    throw new Error(`campaigns.json を読めません: ${err.message}`);
+  }
+  const trackingId = campaigns.trackingId ?? '';
+  const open = campaigns.enabled === true && isValidTrackingId(trackingId);
+  const disclosure = String(campaigns.associateDisclosure || '').trim();
+  if (open && !disclosure.includes(AMAZON_DISCLOSURE)) {
+    throw new Error('reading-paths を出すには、campaigns.json の associateDisclosure が必要です');
+  }
+  const bySlug = readReadingPaths(data);
+  return {
+    htmlFor(slug, campaignActive) {
+      if (!open) return '';
+      const entry = bySlug.get(slug);
+      if (!entry) return '';
+      return renderReadingPath(entry, data, { trackingId, disclosure, campaignActive: campaignActive === true });
+    },
+  };
+}
+
+function readReadingPaths(data) {
+  if (data == null || typeof data !== 'object') {
+    throw new Error('reading-paths.json: オブジェクトである必要があります');
+  }
+  if (typeof data.heading !== 'string' || !data.heading.trim()) {
+    throw new Error('reading-paths.json: heading が空です');
+  }
+  if (typeof data.note !== 'string' || !data.note.trim()) {
+    throw new Error('reading-paths.json: note が空です');
+  }
+  if (!Array.isArray(data.paths) || !data.paths.length) {
+    throw new Error('reading-paths.json: paths は1件以上の配列です');
+  }
+  const bySlug = new Map();
+  data.paths.forEach((entry, i) => {
+    const where = `reading-paths.json: paths[${i}]`;
+    if (entry == null || typeof entry !== 'object') throw new Error(`${where} がオブジェクトではありません`);
+    if (typeof entry.slug !== 'string' || !entry.slug.trim()) throw new Error(`${where} の slug が空です`);
+    if (bySlug.has(entry.slug)) throw new Error(`${where} の slug が重複しています → ${entry.slug}`);
+    if (!Array.isArray(entry.paragraphs) || !entry.paragraphs.length) {
+      throw new Error(`${where} の paragraphs が空です`);
+    }
+    for (const p of entry.paragraphs) {
+      if (typeof p !== 'string' || !p.trim()) throw new Error(`${where} の paragraph が空です`);
+      assertReadingProse(p, where);
+    }
+    if (entry.mentionCampaign !== true && entry.mentionCampaign !== false) {
+      throw new Error(`${where} の mentionCampaign は true か false です`);
+    }
+    if (!Array.isArray(entry.links)) throw new Error(`${where} の links は配列です`);
+    const links = entry.links.map((link, j) => {
+      const at = `${where} の links[${j}]`;
+      if (link == null || typeof link !== 'object') throw new Error(`${at} がオブジェクトではありません`);
+      if (typeof link.label !== 'string' || !link.label.trim()) throw new Error(`${at} の label が空です`);
+      assertReadingProse(link.label, at);
+      amazonUrl(link.url, at);
+      return { label: link.label.trim(), url: link.url };
+    });
+    bySlug.set(entry.slug, {
+      slug: entry.slug,
+      paragraphs: entry.paragraphs.map((p) => p.trim()),
+      mentionCampaign: entry.mentionCampaign,
+      links,
+    });
+  });
+  return bySlug;
+}
+
+function assertReadingProse(text, where) {
+  if (/amazon\.co\.jp|アソシエイトとして|おすすめ|ランキング/.test(text) || /\d+円/.test(text)) {
+    throw new Error(
+      `${where} にURL・開示文・価格・おすすめは書けません → ${text}` +
+        ' / 対処: リンクは url だけに書き、開示と tag はビルドが付ける。特定の本は選ばない',
+    );
+  }
+}
+
+function sentenceBreak(text) {
+  return esc(text).replace(/([。！？])(?=\S)/g, '$1<br>');
+}
+
+function renderReadingPath(entry, data, { trackingId, disclosure, campaignActive }) {
+  const showCampaign = entry.mentionCampaign && campaignActive;
+  if (!entry.links.length && !showCampaign) return '';
+  const paras = entry.paragraphs
+    .map((p) => `<p class="reading__lead">${sentenceBreak(p)}</p>`)
+    .join('');
+  const campaignLine = showCampaign
+    ? `<p class="reading__lead">${sentenceBreak('期間限定の案内を出しているあいだは、直後の枠にもリンクがあります。')}</p>`
+    : '';
+  const items = entry.links
+    .map((link) => {
+      const href = withAssociateTag(link.url, trackingId);
+      return (
+        `<li class="reading__item">` +
+        `<a class="reading__link" href="${esc(href)}" target="_blank" rel="sponsored noopener noreferrer">${esc(link.label)}</a>` +
+        `</li>`
+      );
+    })
+    .join('');
+  const list = items ? `<ul class="reading__list">${items}</ul>` : '';
+  const note = items ? `<p class="reading__note">${sentenceBreak(data.note.trim())}</p>` : '';
+  // 本の検索リンクに終了日時は無い。data-hide-after を空にすると、閲覧時スクリプトが即消す。
+  const disc = items
+    ? `<p class="reading__disclosure" data-amazon-disclosure>${esc(disclosure)}</p>`
+    : '';
+  return (
+    `<aside class="reading" aria-label="読み終えたあとの案内">` +
+    `<p class="reading__kicker">広告</p>` +
+    `<h2 class="reading__title">${esc(data.heading.trim())}</h2>` +
+    paras +
+    campaignLine +
+    list +
+    note +
+    disc +
+    `</aside>`
+  );
+}
+
 /** 固定ページの <!-- amazon-disclosure --> を、出してよいときだけ開示段落に置き換える。 */
 export function applyDisclosureMarker(html, disclosureHtml) {
   return String(html).replace(/<!--\s*amazon-disclosure\s*-->/g, disclosureHtml || '');

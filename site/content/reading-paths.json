@@ -1,0 +1,86 @@
+{
+  "//": "記事末の次の一歩。特定の本の題名・著者・ASIN・価格は書かない。url は取得して確認した https://www.amazon.co.jp/ の検索だけ。tag と開示はビルドが付ける。生前贈与の検索は 2026-12-19 にこの環境から開けなかったので、リンクは置かずキャンペーン枠への文だけにする。",
+  "heading": "読み終えたあとの次の一歩",
+  "note": "個別の書籍の題名・著者・価格は載せていません。検索結果の並び、在庫、価格、キャンペーンの対象になるかは、リンク先の画面で確認してください。",
+  "paths": [
+    {
+      "slug": "shisan/ideco-nenmatsu-chosei",
+      "paragraphs": [
+        "掛金の払い方と証明書の出し方を確認したあとに、解説を本で読み返す人もいます。",
+        "このページでは、特定の本を選んで載せていません。"
+      ],
+      "mentionCampaign": true,
+      "links": [
+        {
+          "label": "Amazonで「iDeCo」の本を探す",
+          "url": "https://www.amazon.co.jp/s?k=iDeCo&i=stripbooks"
+        }
+      ]
+    },
+    {
+      "slug": "shisan/taishoku-shotoku",
+      "paragraphs": [
+        "退職所得控除の式と、勤続5年以下の制限を確認したあとに、退職金や税金の本で読み返す人もいます。",
+        "このページでは、特定の本を選んで載せていません。"
+      ],
+      "mentionCampaign": true,
+      "links": [
+        {
+          "label": "Amazonで「退職所得」の本を探す",
+          "url": "https://www.amazon.co.jp/s?k=退職所得&i=stripbooks"
+        }
+      ]
+    },
+    {
+      "slug": "zeikin/seimei-hokenryo-koujo",
+      "paragraphs": [
+        "生命保険料控除の上限と計算を確認したあとに、保険と税金の本で読み返す人もいます。",
+        "このページでは、特定の本を選んで載せていません。"
+      ],
+      "mentionCampaign": true,
+      "links": [
+        {
+          "label": "Amazonで「生命保険料控除」の本を探す",
+          "url": "https://www.amazon.co.jp/s?k=生命保険料控除&i=stripbooks"
+        }
+      ]
+    },
+    {
+      "slug": "kyoikuhi/kuni-kyouiku-loan",
+      "paragraphs": [
+        "融資額と世帯年収の上限を確認したあとに、教育費の本で読み返す人もいます。",
+        "このページでは、特定の本を選んで載せていません。"
+      ],
+      "mentionCampaign": true,
+      "links": [
+        {
+          "label": "Amazonで「教育ローン」の本を探す",
+          "url": "https://www.amazon.co.jp/s?k=教育ローン&i=stripbooks"
+        }
+      ]
+    },
+    {
+      "slug": "sozoku/sozoku-houki-kigen",
+      "paragraphs": [
+        "3か月の期間と、期間を延ばす手続を確認したあとに、相続の本で読み返す人もいます。",
+        "このページでは、特定の本を選んで載せていません。"
+      ],
+      "mentionCampaign": true,
+      "links": [
+        {
+          "label": "Amazonで「相続放棄」の本を探す",
+          "url": "https://www.amazon.co.jp/s?k=相続放棄&i=stripbooks"
+        }
+      ]
+    },
+    {
+      "slug": "sozoku/seizen-zouyo-7nen",
+      "paragraphs": [
+        "加算の期間と110万円の扱いを確認したあとに、贈与と相続の本で読み返す人もいます。",
+        "このページでは、特定の本を選んで載せていません。"
+      ],
+      "mentionCampaign": true,
+      "links": []
+    }
+  ]
+}
