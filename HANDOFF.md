@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-12-19**
+最終更新: **2026-12-20**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -8,7 +8,7 @@
 
 ## 現在の状況
 
-**記事は 32 本。** 期間限定キャンペーンは Kindle 3件に Audible と Amazon Music Unlimited を足して 5件。`main` へマージすると Cloudflare が本番へ出す。
+**記事は 32 本。** 期間限定キャンペーンは Kindle 3件に Audible と Amazon Music Unlimited を足して 5件。作業ブランチは `cursor/campaign-card-ui-ebf9`。`main` へマージすると Cloudflare が本番へ出す。
 
 | | |
 |---|---|
@@ -21,13 +21,23 @@
 | Amazon | アソシエイト直掲載。トラッキングID `kakeinoseido-22`。スイッチは `site/content/campaigns.json`。記事末の本の検索は `site/content/reading-paths.json` |
 | 計測 | Cloudflare Web Analytics 稼働中 |
 
-**今日の JST は 2026-12-19。** `node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible と Amazon Music Unlimited の2件。
+**今日の JST は 2026-12-20。** `node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible と Amazon Music Unlimited の2件。
 
 Search Console（28日、2026-12-11まで）は 1クリック / 2,330表示 / 平均順位 26.8。表示の多い記事6本の title・見出し・冒頭を、検索語に寄せて書き換えた（2026-12-19、大島さんの承認）。title 凍結（2026-11-10まで）は期限が切れている。これ以外の title は、事実の誤りか同じ承認が無い限り動かさない。
 
 書き換えた slug: `shisan/ideco-nenmatsu-chosei`、`shisan/taishoku-shotoku`、`zeikin/seimei-hokenryo-koujo`、`kyoikuhi/kuni-kyouiku-loan`、`sozoku/sozoku-houki-kigen`、`sozoku/seizen-zouyo-7nen`。
 
 `zeikin/seimei-hokenryo-koujo` の新旧契約の合算は、国税庁 No.1140 の表が変わっていた。2026-12-19 に取得した表へ引用を合わせ、`checkedAt` もその日。23歳未満の扶養親族がいる生命保険料の欄は、6万円超と6万円以下の2行にまたがる。
+
+## キャンペーン枠の見た目（2026-12-20、案A）
+
+大島さん承認の案A（独立カード＋お得度ハイライト）。事実の金額・期限・条件は変えていない。
+
+- 見出しは「広告」＋「Amazonの期間限定キャンペーン」。件ごとに白カード。
+- 表示用の分割は `campaigns.json` の `serviceName` / `offer` / `chips` / `notes`。`title` と `detail` は原文のまま残す。表示側から数字が欠けるとビルドが落ちる。
+- 「99円」「0円」など数値＋単位は途中で改行しない。CTA は `#0f766e` の全幅・高さ約48px。
+- モバイルのグローバルナビは2行に折り返し、「運営者情報」を右端で切らない。
+- モバイルの「↑」は本文に重ねず、ページ末尾に置く。デスクトップは従来どおり固定し、右と下に余白を取る。
 
 ## 記事末の「次の一歩」（2026-12-19）
 
@@ -69,13 +79,13 @@ Search Console（28日、2026-12-11まで）は 1クリック / 2,330表示 / �
 ## 公開前の確認
 
 ```
-cd site && node --test test/guards.test.mjs    # 2026-12-19 は 53 pass
+cd site && node --test test/guards.test.mjs    # 2026-12-20 は 54 pass
 node build.mjs                                   # 32本。キャンペーンは期限内の2件（Audible・Music）
 cd .. && python3 tools/verify-quotes.py <ファイル名>.md
 git checkout tools/__pycache__                  # verify-quotes が pyc を書き換えるため、commit に入れない
 ```
 
-2026-12-19 に照合し、触った6本は不一致 0。内訳: iDeCo年末調整 24、退職所得 25、生命保険料控除 24、国の教育ローン 32、相続放棄 37、生前贈与 20。
+2026-12-19 に照合し、触った6本は不一致 0。内訳: iDeCo年末調整 24、退職所得 25、生命保険料控除 24、国の教育ローン 32、相続放棄 37、生前贈与 20。今回のキャンペーン見た目変更では記事本文は触っていない。
 
 - `revisionAt` は **ビルド日（JST）より後**でないとビルドが落ちる。直近の期日は下の表。
 - 環境によっては `git push` の認証ヘルパー（`/usr/bin/gh`）が無い。その場合は `git -c credential.helper='!/home/box/.local/bin/gh auth git-credential' push origin main` を指定する。
@@ -99,6 +109,7 @@ git checkout tools/__pycache__                  # verify-quotes が pyc を書�
 ## 次にやること
 
 - キャンペーンは件ごとに消える。Kindle は 2026-12-07 を過ぎたので出ていない。Audible は 2026-12-23、Music は 2027-01-11（いずれも 23:59:59 JST まで表示）。仕組みは残す。
+- 案Aのキャンペーン枠は `cursor/campaign-card-ui-ebf9` で PR 済み。`main` へ入るまで本番は旧見た目。
 - 生前贈与の本の検索URLは未確認。開ける環境で `www.amazon.co.jp` の検索を取り、`reading-paths.json` の `sozoku/seizen-zouyo-7nen` に足す。題名・価格は書かない。
 - 公開・大幅更新した URL は Search Console の URL 検査でインデックス登録をリクエストする。
 - 楽天ふるさと納税の「どこでもリンク」は、もしも管理画面で発行されたタグが手元に無いため未登録。

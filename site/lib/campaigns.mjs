@@ -17,7 +17,18 @@ export const AMAZON_DISCLOSURE =
 
 const TRACKING_ID = /^[A-Za-z][A-Za-z0-9]{0,40}-22$/;
 const JST_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$/;
-const REQUIRED_KEYS = ['id', 'title', 'url', 'startsAt', 'endsAt', 'endsLabel', 'detail', 'linkLabel'];
+const REQUIRED_KEYS = [
+  'id',
+  'title',
+  'url',
+  'startsAt',
+  'endsAt',
+  'endsLabel',
+  'detail',
+  'linkLabel',
+  'serviceName',
+  'notes',
+];
 
 const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -65,6 +76,83 @@ export function withAssociateTag(rawUrl, trackingId) {
   return u.toString();
 }
 
+function digitTokens(text) {
+  return [...String(text).matchAll(/\d[\d,]*/g)].map((m) => m[0]);
+}
+
+function optionalText(value, label) {
+  if (value == null || value === '') return '';
+  if (typeof value !== 'string' || !value.trim()) {
+    throw new Error(`${label} は空でない文字列です`);
+  }
+  return value.trim();
+}
+
+function readOffer(raw, where) {
+  if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error(`${where} の offer がオブジェクトではありません`);
+  }
+  const offer = {
+    lead: optionalText(raw.lead, `${where} の offer.lead`),
+    term: optionalText(raw.term, `${where} の offer.term`),
+    amount: optionalText(raw.amount, `${where} の offer.amount`),
+    unit: optionalText(raw.unit, `${where} の offer.unit`),
+    headline: optionalText(raw.headline, `${where} の offer.headline`),
+    gift: optionalText(raw.gift, `${where} の offer.gift`),
+  };
+  const priced = Boolean(offer.amount && offer.unit);
+  if (!priced && !offer.headline) {
+    throw new Error(`${where} の offer には amount と unit、または headline が必要です`);
+  }
+  if ((offer.amount && !offer.unit) || (!offer.amount && offer.unit)) {
+    throw new Error(`${where} の offer.amount と offer.unit は対で書きます`);
+  }
+  return offer;
+}
+
+function readChips(raw, where) {
+  if (raw == null) return [];
+  if (!Array.isArray(raw)) throw new Error(`${where} の chips は配列で書きます`);
+  return raw.map((chip, i) => {
+    if (typeof chip !== 'string' || !chip.trim()) {
+      throw new Error(`${where} の chips[${i}] が空です`);
+    }
+    return chip.trim();
+  });
+}
+
+function displayText(campaign) {
+  const offer = campaign.offer;
+  return [
+    campaign.serviceName,
+    offer.lead,
+    offer.term,
+    offer.amount,
+    offer.unit,
+    offer.headline,
+    offer.gift,
+    ...campaign.chips,
+    campaign.notes,
+    campaign.endsLabel,
+    campaign.linkLabel,
+  ].join('');
+}
+
+function assertFactsKept(campaign, where) {
+  const shown = displayText(campaign);
+  const source = `${campaign.title}${campaign.detail}${campaign.endsLabel}`;
+  for (const token of digitTokens(source)) {
+    if (!shown.includes(token)) {
+      throw new Error(
+        `${where} の表示用フィールドに、title / detail / endsLabel の数字「${token}」がありません`,
+      );
+    }
+  }
+  if (source.includes('誰でも99円') || shown.includes('誰でも99円')) {
+    throw new Error(`${where} に「誰でも99円」と書けません。対象になるかはログイン後の登録画面によります`);
+  }
+}
+
 function readCampaigns(config) {
   if (config.campaigns == null) return [];
   if (!Array.isArray(config.campaigns)) {
@@ -81,15 +169,81 @@ function readCampaigns(config) {
     }
     if (seen.has(c.id)) throw new Error(`${where} の id が重複しています → ${c.id}`);
     seen.add(c.id);
-    if (`${c.title}${c.detail}${c.endsLabel}`.includes('誰でも99円')) {
-      throw new Error(`${where} に「誰でも99円」と書けません。対象になるかはログイン後の登録画面によります`);
-    }
     const startMs = parseJstInstant(c.startsAt, `${where} の startsAt`);
     const endMs = parseJstInstant(c.endsAt, `${where} の endsAt`);
     if (endMs < startMs) throw new Error(`${where} の endsAt が startsAt より前です`);
     amazonUrl(c.url, where);
-    return { ...c, startMs, endMs };
+    const campaign = {
+      ...c,
+      serviceName: c.serviceName.trim(),
+      notes: c.notes.trim(),
+      offer: readOffer(c.offer, where),
+      chips: readChips(c.chips, where),
+      startMs,
+      endMs,
+    };
+    assertFactsKept(campaign, where);
+    return campaign;
   });
+}
+
+function nowrapAmounts(escaped) {
+  return String(escaped).replace(
+    /((?:通常月額|月額|最大)?\d[\d,]*(?:%OFF|円分のAmazonギフトカード|円分|円|%))/g,
+    '<span class="campaign__nowrap">$1</span>',
+  );
+}
+
+function renderUntil(endsLabel) {
+  const matched = String(endsLabel).trim().match(/^(.*?)(23:59まで)$/);
+  if (!matched) return esc(endsLabel);
+  return (
+    `<span class="campaign__until-date">${esc(matched[1].trim())}</span>` +
+    `<span class="campaign__until-time">${esc(matched[2])}</span>`
+  );
+}
+
+function renderOffer(offer) {
+  const lead = offer.lead ? `<p class="campaign__offer-lead">${esc(offer.lead)}</p>` : '';
+  let main = '';
+  if (offer.amount && offer.unit) {
+    const term = offer.term ? `<span class="campaign__offer-term">${esc(offer.term)}</span>` : '';
+    main =
+      `<p class="campaign__offer-main">` +
+      term +
+      `<span class="campaign__offer-num campaign__nowrap">${esc(offer.amount)}</span>` +
+      `<span class="campaign__offer-unit campaign__nowrap">${esc(offer.unit)}</span>` +
+      `</p>`;
+  } else {
+    main = `<p class="campaign__offer-main campaign__offer-main--headline"><span class="campaign__nowrap">${esc(offer.headline)}</span></p>`;
+  }
+  const gift = offer.gift ? `<p class="campaign__gift">${nowrapAmounts(esc(offer.gift))}</p>` : '';
+  return `<div class="campaign__offer">${lead}${main}${gift}</div>`;
+}
+
+function renderChips(chips) {
+  if (!chips.length) return '';
+  return (
+    `<ul class="campaign__chips">` +
+    chips.map((chip) => `<li>${esc(chip)}</li>`).join('') +
+    `</ul>`
+  );
+}
+
+function renderCampaignItem(c, trackingId) {
+  const href = withAssociateTag(c.url, trackingId);
+  return (
+    `<li class="campaign__item" data-campaign-item data-hide-after="${c.endMs}">` +
+    `<div class="campaign__top">` +
+    `<p class="campaign__name">${esc(c.serviceName)}</p>` +
+    `<p class="campaign__until" aria-label="${esc(c.endsLabel)}">${renderUntil(c.endsLabel)}</p>` +
+    `</div>` +
+    renderOffer(c.offer) +
+    renderChips(c.chips) +
+    `<p class="campaign__action"><a class="campaign__link" href="${esc(href)}" target="_blank" rel="sponsored noopener noreferrer">${esc(c.linkLabel)}</a></p>` +
+    `<div class="campaign__notes"><p><strong>ご注意</strong>：${nowrapAmounts(esc(c.notes))}</p></div>` +
+    `</li>`
+  );
 }
 
 /**
@@ -156,24 +310,14 @@ export function renderCampaignProgram(config, nowMs) {
   }
 
   const hideAfter = Math.max(...live.map((c) => c.endMs));
-  const items = live
-    .map((c) => {
-      const href = withAssociateTag(c.url, trackingId);
-      return (
-        `<li class="campaign__item" data-campaign-item data-hide-after="${c.endMs}">` +
-        `<p class="campaign__name">${esc(c.title)}</p>` +
-        `<p class="campaign__detail">${esc(c.detail)}</p>` +
-        `<p class="campaign__until">${esc(c.endsLabel)}</p>` +
-        `<p class="campaign__action"><a class="campaign__link" href="${esc(href)}" target="_blank" rel="sponsored noopener noreferrer">${esc(c.linkLabel)}</a></p>` +
-        `</li>`
-      );
-    })
-    .join('');
+  const items = live.map((c) => renderCampaignItem(c, trackingId)).join('');
 
   const html =
     `<aside class="campaign" data-campaign-root data-hide-after="${hideAfter}" aria-label="期間限定の広告">` +
+    `<div class="campaign__head">` +
     `<p class="campaign__kicker">広告</p>` +
     `<h2 class="campaign__title">${esc(heading)}</h2>` +
+    `</div>` +
     `<ul class="campaign__list">${items}</ul>` +
     `<p class="campaign__note">${esc(config.priceNote.trim())}</p>` +
     disclosureParagraph('campaign__disclosure', hideAfter, config.associateDisclosure.trim()) +
