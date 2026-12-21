@@ -368,11 +368,13 @@ const AUDIBLE_END = '2026-12-23T23:59:59+09:00';
 const MUSIC_END = '2027-01-11T23:59:59+09:00';
 const BOOKS_XMAS_END = '2026-12-24T23:59:59+09:00';
 const IMPRESS_END = '2026-12-27T23:59:59+09:00';
+const DASHX_END = '2027-01-04T23:59:59+09:00';
 const KINDLE_END_MS = Date.parse(KINDLE_END);
 const AUDIBLE_END_MS = Date.parse(AUDIBLE_END);
 const MUSIC_END_MS = Date.parse(MUSIC_END);
 const BOOKS_XMAS_END_MS = Date.parse(BOOKS_XMAS_END);
 const IMPRESS_END_MS = Date.parse(IMPRESS_END);
+const DASHX_END_MS = Date.parse(DASHX_END);
 const DISCLOSURE = 'Amazonのアソシエイトとして、家計の制度ログは適格販売により収入を得ています。';
 
 const ABOUT_FIXTURE = `---
@@ -661,6 +663,7 @@ test('インプレス第2弾と紙書籍クリスマスポイントフェアは�
     'Amazon Music Unlimited',
     'インプレスグループ年末年始大感謝祭 第2弾',
     '紙書籍クリスマスポイントフェア',
+    '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
   ]);
 
   const afterBooks = buildCampaignCase('books-xmas-plus-1ms', { enabled: true, trackingId: 'kakeinoseido-22' }, {
@@ -671,6 +674,7 @@ test('インプレス第2弾と紙書籍クリスマスポイントフェアは�
   assert.deepEqual(campaignNames(afterBooksHtml), [
     'Amazon Music Unlimited',
     'インプレスグループ年末年始大感謝祭 第2弾',
+    '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
   ]);
   assert.doesNotMatch(afterBooksHtml, /紙書籍クリスマスポイントフェア/);
   assert.doesNotMatch(afterBooksHtml, new RegExp(`data-hide-after="${BOOKS_XMAS_END_MS}"`));
@@ -684,6 +688,7 @@ test('インプレス第2弾と紙書籍クリスマスポイントフェアは�
   assert.deepEqual(campaignNames(impressEndHtml), [
     'Amazon Music Unlimited',
     'インプレスグループ年末年始大感謝祭 第2弾',
+    '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
   ]);
   assert.match(impressEndHtml, /公式ページ掲載タイトルのみ/);
 
@@ -692,13 +697,86 @@ test('インプレス第2弾と紙書籍クリスマスポイントフェアは�
   });
   assert.equal(afterImpress.code, 0, afterImpress.stderr);
   const afterImpressHtml = fs.readFileSync(path.join(afterImpress.dist, 'index.html'), 'utf8');
-  assert.deepEqual(campaignNames(afterImpressHtml), ['Amazon Music Unlimited']);
+  assert.deepEqual(campaignNames(afterImpressHtml), [
+    'Amazon Music Unlimited',
+    '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
+  ]);
   assert.doesNotMatch(afterImpressHtml, /インプレスグループ年末年始大感謝祭/);
   assert.doesNotMatch(afterImpressHtml, new RegExp(`data-hide-after="${IMPRESS_END_MS}"`));
   assert.match(afterImpressHtml, /アソシエイトとして/);
 });
 
-test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日は紙書籍とインプレスとMusic、12月25日はインプレスとMusic、2027年1月12日は出さない', () => {
+test('集英社ダッシュエックス文庫キャンペーンは開始前に出さず、終了ちょうどは出し、1ミリ秒後は消す', () => {
+  const beforeDashx = buildCampaignCase('before-dashx', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2026-12-21T23:59:59+09:00',
+  });
+  assert.equal(beforeDashx.code, 0, beforeDashx.stderr);
+  const beforeHtml = fs.readFileSync(path.join(beforeDashx.dist, 'index.html'), 'utf8');
+  assert.deepEqual(campaignNames(beforeHtml), [
+    'Audibleプレミアムプラン',
+    'Amazon Music Unlimited',
+    'インプレスグループ年末年始大感謝祭 第2弾',
+    '紙書籍クリスマスポイントフェア',
+  ]);
+  assert.doesNotMatch(beforeHtml, /集英社ダッシュエックス文庫創刊12周年記念キャンペーン/);
+  assert.doesNotMatch(beforeHtml, /node=224657415051/);
+
+  const atDashxStart = buildCampaignCase('at-dashx-start', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2026-12-22T00:00:00+09:00',
+  });
+  assert.equal(atDashxStart.code, 0, atDashxStart.stderr);
+  const startHtml = fs.readFileSync(path.join(atDashxStart.dist, 'index.html'), 'utf8');
+  assert.deepEqual(campaignNames(startHtml), [
+    'Audibleプレミアムプラン',
+    'Amazon Music Unlimited',
+    'インプレスグループ年末年始大感謝祭 第2弾',
+    '紙書籍クリスマスポイントフェア',
+    '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
+  ]);
+  const startUrls = amazonHrefs(startHtml).map((href) => new URL(href));
+  const dashx = startUrls.find((u) => u.searchParams.get('node') === '224657415051');
+  assert.ok(dashx, 'ダッシュエックス文庫キャンペーンのURLがない');
+  assert.equal(dashx.searchParams.get('tag'), 'kakeinoseido-22');
+  assert.equal(dashx.hostname, 'www.amazon.co.jp');
+  assert.match(startHtml, /https:\/\/www\.amazon\.co\.jp\/b\?node=224657415051&amp;tag=kakeinoseido-22/);
+  assert.match(startHtml, /最大70%OFF/);
+  assert.match(startHtml, /公式ページ掲載タイトルのみ/);
+  assert.match(startHtml, /2026年12月8日時点のKindle価格基準/);
+  assert.match(startHtml, /公式ページに記載のタイトルのみ/);
+  assert.match(startHtml, /2026年12月8日（火）時点のKindleストア価格が基準/);
+  assert.match(startHtml, /2027年1月4日（月）/);
+  assert.match(startHtml, /aria-label="2027年1月4日（月）23:59まで"/);
+  assert.match(startHtml, new RegExp(`data-hide-after="${DASHX_END_MS}"`));
+  assert.match(startHtml, /Date\.now\(\)/);
+  assert.match(startHtml, new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.doesNotMatch(startHtml, /Kindle 価格/);
+  assert.doesNotMatch(startHtml, /￥/);
+
+  const atDashxEnd = buildCampaignCase('at-dashx-end', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: DASHX_END,
+  });
+  assert.equal(atDashxEnd.code, 0, atDashxEnd.stderr);
+  const dashxEndHtml = fs.readFileSync(path.join(atDashxEnd.dist, 'index.html'), 'utf8');
+  assert.deepEqual(campaignNames(dashxEndHtml), [
+    'Amazon Music Unlimited',
+    '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
+  ]);
+  assert.match(dashxEndHtml, /最大70%OFF/);
+  assert.match(dashxEndHtml, new RegExp(`data-hide-after="${DASHX_END_MS}"`));
+
+  const afterDashx = buildCampaignCase('dashx-plus-1ms', { enabled: true, trackingId: 'kakeinoseido-22' }, {
+    KAKEI_NOW: '2027-01-04T23:59:59.001+09:00',
+  });
+  assert.equal(afterDashx.code, 0, afterDashx.stderr);
+  const afterDashxHtml = fs.readFileSync(path.join(afterDashx.dist, 'index.html'), 'utf8');
+  assert.deepEqual(campaignNames(afterDashxHtml), ['Amazon Music Unlimited']);
+  assert.doesNotMatch(afterDashxHtml, /集英社ダッシュエックス文庫創刊12周年記念キャンペーン/);
+  assert.doesNotMatch(afterDashxHtml, /node=224657415051/);
+  assert.doesNotMatch(afterDashxHtml, new RegExp(`data-hide-after="${DASHX_END_MS}"`));
+  assert.match(afterDashxHtml, /アソシエイトとして/);
+});
+
+test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日は紙書籍とインプレスとダッシュエックスとMusic、12月25日はインプレスとダッシュエックスとMusic、2027年1月12日は出さない', () => {
   const cases = [
     {
       name: 'dec-8',
@@ -717,8 +795,9 @@ test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日�
         'Amazon Music Unlimited',
         'インプレスグループ年末年始大感謝祭 第2弾',
         '紙書籍クリスマスポイントフェア',
+        '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
       ],
-      hideAfter: [MUSIC_END_MS, IMPRESS_END_MS, BOOKS_XMAS_END_MS],
+      hideAfter: [MUSIC_END_MS, IMPRESS_END_MS, BOOKS_XMAS_END_MS, DASHX_END_MS],
       forbidKindle: false,
     },
     {
@@ -727,8 +806,9 @@ test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日�
       names: [
         'Amazon Music Unlimited',
         'インプレスグループ年末年始大感謝祭 第2弾',
+        '集英社ダッシュエックス文庫創刊12周年記念キャンペーン',
       ],
-      hideAfter: [MUSIC_END_MS, IMPRESS_END_MS],
+      hideAfter: [MUSIC_END_MS, IMPRESS_END_MS, DASHX_END_MS],
       forbidKindle: true,
     },
   ];
@@ -739,7 +819,13 @@ test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日�
     const article = fs.readFileSync(path.join(r.dist, 'zeikin/seido-ok/index.html'), 'utf8');
     for (const html of [home, article]) {
       assert.deepEqual(campaignNames(html), c.names, c.name);
-      if (c.forbidKindle) assert.doesNotMatch(html, /Kindle/, c.name);
+      if (c.forbidKindle) {
+        assert.doesNotMatch(html, /Kindle\+（旧Kindle Unlimited）/, c.name);
+        assert.doesNotMatch(html, /Kindle本ブラックフライデーセール/, c.name);
+        assert.doesNotMatch(html, /Kindle本 50%ポイント還元/, c.name);
+        assert.doesNotMatch(html, /node=224494087051/, c.name);
+        assert.doesNotMatch(html, /node=224493902051/, c.name);
+      }
       assert.match(html, /アソシエイトとして/, c.name);
       assert.match(html, new RegExp(`data-campaign-root data-hide-after="${MUSIC_END_MS}"`), c.name);
       for (const ms of c.hideAfter) {
@@ -753,6 +839,9 @@ test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日�
       }
       if (!c.hideAfter.includes(IMPRESS_END_MS)) {
         assert.doesNotMatch(html, new RegExp(`data-hide-after="${IMPRESS_END_MS}"`), c.name);
+      }
+      if (!c.hideAfter.includes(DASHX_END_MS)) {
+        assert.doesNotMatch(html, new RegExp(`data-hide-after="${DASHX_END_MS}"`), c.name);
       }
     }
   }
@@ -820,7 +909,7 @@ test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら5
   const cfg = JSON.parse(fs.readFileSync(path.join(SITE, 'content/campaigns.json'), 'utf8'));
   assert.equal(cfg.enabled, true);
   assert.equal(cfg.trackingId, 'kakeinoseido-22');
-  assert.equal(cfg.campaigns.length, 7);
+  assert.equal(cfg.campaigns.length, 8);
   assert.equal(cfg.campaigns.filter((c) => c.endsAt === KINDLE_END).length, 3);
   assert.equal(cfg.campaigns.find((c) => c.id === 'audible-premium-99').endsAt, AUDIBLE_END);
   assert.equal(cfg.campaigns.find((c) => c.id === 'music-unlimited-3months').endsAt, MUSIC_END);
@@ -828,6 +917,9 @@ test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら5
   assert.equal(cfg.campaigns.find((c) => c.id === 'impress-yearend-499').endsAt, IMPRESS_END);
   assert.equal(cfg.campaigns.find((c) => c.id === 'books-christmas-50point').startsAt, '2026-12-11T00:00:00+09:00');
   assert.equal(cfg.campaigns.find((c) => c.id === 'books-christmas-50point').endsAt, BOOKS_XMAS_END);
+  assert.equal(cfg.campaigns.find((c) => c.id === 'shueisha-dashx-12th-70off').startsAt, '2026-12-22T00:00:00+09:00');
+  assert.equal(cfg.campaigns.find((c) => c.id === 'shueisha-dashx-12th-70off').endsAt, DASHX_END);
+  assert.equal(cfg.campaigns.find((c) => c.id === 'shueisha-dashx-12th-70off').url, 'https://www.amazon.co.jp/b?node=224657415051');
   const site = JSON.parse(fs.readFileSync(path.join(SITE, 'content/site.json'), 'utf8'));
   assert.doesNotMatch(site.affiliateDisclosure, /Amazonのアソシエイト/);
 

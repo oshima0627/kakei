@@ -1,6 +1,6 @@
 # HANDOFF
 
-最終更新: **2026-12-21**
+最終更新: **2026-12-22**
 
 **このファイルだけ読めば再開できる**状態を保つこと。古くなった記述は消して書き直す。履歴は git log にある。
 
@@ -8,20 +8,20 @@
 
 ## 現在の状況
 
-**記事は 32 本。** 期間限定キャンペーンは設定 7件。作業ブランチは `cursor/impress-yearend-campaign-ebea`。`main` へ入るまで本番は旧キャンペーン枠のまま。PR はレビュー待ちで、マージしない。
+**記事は 32 本。** 期間限定キャンペーンは設定 8件。作業ブランチは `cursor/shueisha-dashx-campaign-a02d`。`main` へ入るまで本番はダッシュエックス文庫キャンペーン無しのまま。PR はレビュー待ちで、マージしない。
 
 | | |
 |---|---|
 | サイト名 | 家計の制度ログ |
 | 公開URL | **https://kakei.nexeed-lab.com/** |
-| リポジトリ | github.com/oshima0627/kakei（private）。`main` が本番 |
+| リポジトリ | github.com/oshima0627/kakei。`main` が本番 |
 | デプロイ | **`main` への push で自動**（Cloudflare Workers Builds）。約1〜2分 |
 | 記事 | **32 本**（`zeikin` 8 ／ `kyoikuhi` 9 ／ `nenkin` 4 ／ `shisan` 4 ／ `sozoku` 7） |
 | 広告 | `affiliateEnabled` は `true`。もしも（media 687816）で発行した11本が `links.json` にある。寸法帳(689246)・ドッグフード(7748)・もしも経由の Amazon(170) は使わない |
 | Amazon | アソシエイト直掲載。トラッキングID `kakeinoseido-22`。スイッチは `site/content/campaigns.json`。記事末の本の検索は `site/content/reading-paths.json` |
 | 計測 | Cloudflare Web Analytics 稼働中 |
 
-**今日の JST は 2026-12-21。** `node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible、Amazon Music Unlimited、インプレスグループ年末年始大感謝祭 第2弾、紙書籍クリスマスポイントフェアの4件。
+**今日の JST は 2026-12-22。** `node build.mjs` は通る。Kindle 3件は終了日時を過ぎているので HTML には出ない（設定は残す）。出るのは Audible、Amazon Music Unlimited、インプレスグループ年末年始大感謝祭 第2弾、紙書籍クリスマスポイントフェア、集英社ダッシュエックス文庫創刊12周年記念キャンペーンの5件。
 
 Search Console（28日、2026-12-11まで）は 1クリック / 2,330表示 / 平均順位 26.8。表示の多い記事6本の title・見出し・冒頭を、検索語に寄せて書き換えた（2026-12-19、大島さんの承認）。title 凍結（2026-11-10まで）は期限が切れている。これ以外の title は、事実の誤りか同じ承認が無い限り動かさない。
 
@@ -49,7 +49,7 @@ Search Console（28日、2026-12-11まで）は 1クリック / 2,330表示 / �
 - **生前贈与の検索は、この環境から開けなかった（503）。** `sozoku/seizen-zouyo-7nen` には URL を置かず、キャンペーンが生きているときだけ直後の枠への文を出す。開示文もその枠には出さない（リンクが無いため）。
 - キャンペーンが1件でも出ているときは、「直後の枠にもリンクがあります」と書く。
 
-## 期間限定キャンペーン（2026-12-21 更新）
+## 期間限定キャンペーン（2026-12-22 更新）
 
 記事本文の広告カード（最大3）と左右レールには数えない別枠。見出しは「Amazonの期間限定キャンペーン」。次の一歩の枠とも別。
 
@@ -66,6 +66,15 @@ Search Console（28日、2026-12-11まで）は 1クリック / 2,330表示 / �
 | `music-unlimited-3months` | 既存のまま | `2027-01-11T23:59:59+09:00` | `https://www.amazon.co.jp/music/unlimited` |
 | `books-christmas-50point` | `2026-12-11T00:00:00+09:00` | `2026-12-24T23:59:59+09:00` | `https://www.amazon.co.jp/b?node=224781739051` |
 | `impress-yearend-499` | `2026-12-21T00:00:00+09:00` | `2026-12-27T23:59:59+09:00` | `https://www.amazon.co.jp/b?node=223982038051` |
+| `shueisha-dashx-12th-70off` | `2026-12-22T00:00:00+09:00` | `2027-01-04T23:59:59+09:00` | `https://www.amazon.co.jp/b?node=224657415051` |
+
+2026-12-22 に公式ページを取得して確認した内容（集英社ダッシュエックス文庫）:
+
+- 見出し: 「集英社ダッシュエックス文庫創刊12周年記念キャンペーン」「対象作品最大70%OFF　1月4日まで」
+- 期間: 「キャンペーン期間：2026年12月22日00時00分 ～ 2027年01月04日23時59分（日本時間）」
+- 「※割引率は2026年12月08日(火)時点のKindleストアでの価格を基準としています。」
+- 「※本キャンペーンの対象商品は、本ページに記載のタイトルのみに限られます。」
+- 個別の書籍価格は掲載していない。
 
 2026-12-21 に公式ページを取得して確認した内容:
 
@@ -86,8 +95,8 @@ Audible と Music の条件の内訳は git log の 2026-12-01 の記述を見�
 ## 公開前の確認
 
 ```
-cd site && node --test test/guards.test.mjs    # 2026-12-21 は 55 pass
-node build.mjs                                   # 32本。キャンペーンは期限内の4件（Audible・Music・インプレス第2弾・紙書籍クリスマスポイントフェア）
+cd site && node --test test/guards.test.mjs    # 2026-12-22 は 56 pass
+node build.mjs                                   # 32本。キャンペーンは期限内の5件（Audible・Music・インプレス第2弾・紙書籍クリスマスポイントフェア・ダッシュエックス文庫）
 cd .. && python3 tools/verify-quotes.py <ファイル名>.md
 git checkout tools/__pycache__                  # verify-quotes が pyc を書き換えるため、commit に入れない
 ```
@@ -115,8 +124,8 @@ git checkout tools/__pycache__                  # verify-quotes が pyc を書�
 
 ## 次にやること
 
-- キャンペーンは件ごとに消える。Kindle は 2026-12-07 を過ぎたので出ていない。Audible は 2026-12-23、紙書籍クリスマスポイントフェアは 2026-12-24、インプレス第2弾は 2026-12-27、Music は 2027-01-11（いずれも 23:59:59 JST まで表示）。仕組みは残す。
-- 今回のキャンペーン追加は `cursor/impress-yearend-campaign-ebea` で PR 済み。レビュー後に `main` へ入れる。マージするまで本番は旧内容。
+- キャンペーンは件ごとに消える。Kindle は 2026-12-07 を過ぎたので出ていない。Audible は 2026-12-23、紙書籍クリスマスポイントフェアは 2026-12-24、インプレス第2弾は 2026-12-27、ダッシュエックス文庫は 2027-01-04、Music は 2027-01-11（いずれも 23:59:59 JST まで表示）。仕組みは残す。
+- 今回のキャンペーン追加は `cursor/shueisha-dashx-campaign-a02d` で PR する。レビュー後に `main` へ入れる。マージするまで本番は旧内容。
 - 生前贈与の本の検索URLは未確認。開ける環境で `www.amazon.co.jp` の検索を取り、`reading-paths.json` の `sozoku/seizen-zouyo-7nen` に足す。題名・価格は書かない。
 - 公開・大幅更新した URL は Search Console の URL 検査でインデックス登録をリクエストする。
 - 楽天ふるさと納税の「どこでもリンク」は、もしも管理画面で発行されたタグが手元に無いため未登録。
