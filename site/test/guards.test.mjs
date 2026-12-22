@@ -413,6 +413,29 @@ function buildCampaignCase(name, overrides, env = {}, prepare) {
   fs.cpSync(path.join(SITE, 'test/fixtures/seido-ok'), content, { recursive: true });
   fs.mkdirSync(path.join(content, 'pages'));
   fs.writeFileSync(path.join(content, 'pages/about.md'), ABOUT_FIXTURE);
+  // キャンペーンを1件ずつ挟むには、一覧に記事の塊が要る。検査用に同じ形式の記事を足す。
+  for (let i = 2; i <= 6; i++) {
+    fs.writeFileSync(
+      path.join(content, 'articles', `a${i}.md`),
+      `---
+title: 検査用の記事${i}
+description: キャンペーン枠の分散検査用です。
+slug: zeikin/seido-ok-${i}
+category: zeikin
+eyecatch: /img/og/site.png
+eyecatchAlt: ガードの検査用の図。青い棒が3本並んでいる。
+published: 2026-09-0${i}
+updated: 2026-09-0${i}
+sources: https://www.nta.go.jp/example
+checkedAt: 2026-09-01
+---
+
+## 表
+
+検査用の本文です。
+`,
+    );
+  }
   const base = JSON.parse(fs.readFileSync(path.join(SITE, 'content/campaigns.json'), 'utf8'));
   fs.writeFileSync(path.join(content, 'campaigns.json'), JSON.stringify({ ...base, ...overrides }));
   if (prepare) prepare(content);
@@ -440,10 +463,44 @@ function amazonHrefs(html) {
 }
 
 function campaignNames(html) {
-  const start = html.indexOf('<aside class="campaign"');
-  if (start === -1) return [];
-  const block = html.slice(start, html.indexOf('</aside>', start) + '</aside>'.length);
-  return [...block.matchAll(/<p class="campaign__name">([^<]*)<\/p>/g)].map((m) => m[1]);
+  return [...html.matchAll(/<p class="campaign__name">([^<]*)<\/p>/g)].map((m) => m[1]);
+}
+
+function campaignRoots(html) {
+  return [...html.matchAll(/<aside class="campaign\b[^"]*"[^>]*>[\s\S]*?<\/aside>/g)].map((m) => m[0]);
+}
+
+function assertNoConsecutivePromos(html, where) {
+  const mainStart = html.indexOf('<main');
+  const mainEnd = html.indexOf('</main>');
+  const scope = mainStart !== -1 && mainEnd !== -1 ? html.slice(mainStart, mainEnd) : html;
+  const re = /<aside class="(?:af-card[^"]*|campaign[^"]*|reading)"[\s\S]*?<\/aside>/g;
+  let prevEnd = -1;
+  let m;
+  while ((m = re.exec(scope)) !== null) {
+    if (prevEnd !== -1 && scope.slice(prevEnd, m.index).trim() === '') {
+      assert.fail(`${where}: 広告・キャンペーン・PR枠が連続しています`);
+    }
+    prevEnd = m.index + m[0].length;
+  }
+}
+
+function assertDistributedCampaignSlots(html, where) {
+  const roots = campaignRoots(html);
+  assert.ok(roots.length >= 1, `${where}: キャンペーン枠がない`);
+  for (const block of roots) {
+    assert.match(block, /data-campaign-root/, where);
+    assert.match(block, /data-hide-after="\d+"/, where);
+    assert.match(block, /tag=kakeinoseido-22/, where);
+    assert.match(block, /campaign__kicker">広告</, where);
+    assert.match(block, /期間限定/, where);
+    assert.equal((block.match(/<p class="campaign__name">/g) || []).length, 1, `${where}: 1枠に複数件`);
+    assert.equal((block.match(/<aside class="campaign\b/g) || []).length, 1, where);
+  }
+  const campaigns = roots.length;
+  const names = campaignNames(html);
+  assert.equal(names.length, campaigns, `${where}: 枠数と件名数が違う`);
+  assertNoConsecutivePromos(html, where);
 }
 
 function assertCampaignBelowH1(html, where) {
@@ -491,7 +548,7 @@ test('期限内は5キャンペーンが tag 付きで出て、h1 より下・�
   assertCampaignBelowH1(article, 'article');
   assertCampaignBelowH1(category, 'category');
 
-  for (const html of [home, article, category]) {
+  for (const html of [home, category]) {
     const hrefs = amazonHrefs(html);
     assert.equal(hrefs.length, 5, hrefs.join('\n'));
     const urls = hrefs.map((href) => new URL(href));
@@ -548,24 +605,35 @@ test('期限内は5キャンペーンが tag 付きで出て、h1 より下・�
     assert.match(html, /rel="sponsored noopener noreferrer"/);
     assert.match(html, new RegExp(`data-hide-after="${KINDLE_END_MS}"`));
     assert.match(html, new RegExp(`data-hide-after="${AUDIBLE_END_MS}"`));
-    assert.match(html, new RegExp(`data-campaign-root data-hide-after="${MUSIC_END_MS}"`));
+    assert.match(html, new RegExp(`data-campaign-root data-campaign-id="music-unlimited-3months" data-hide-after="${MUSIC_END_MS}"`));
     assert.match(html, /Date\.now\(\)/);
     assert.doesNotMatch(html, /class="buy"[^>]*amazon\.co\.jp|amazon\.co\.jp[^"]*class="buy"/);
-    const block = html.slice(html.indexOf('<aside class="campaign"'), html.indexOf('</aside>') + '</aside>'.length);
-    assert.doesNotMatch(block, /class="af-card|class="buy"/);
-    assert.doesNotMatch(block, /誰でも/);
-    assert.doesNotMatch(block, /必ず/);
+    for (const block of campaignRoots(html)) {
+      assert.doesNotMatch(block, /class="af-card|class="buy"/);
+      assert.doesNotMatch(block, /誰でも/);
+      assert.doesNotMatch(block, /必ず/);
+    }
+    assertDistributedCampaignSlots(html, 'live list');
   }
+  assert.ok(amazonHrefs(article).length >= 1, 'article: キャンペーンが1件もない');
+  assert.ok(amazonHrefs(article).length <= 5);
+  for (const href of amazonHrefs(article)) {
+    const u = new URL(href);
+    assert.equal(u.searchParams.get('tag'), 'kakeinoseido-22');
+  }
+  assertDistributedCampaignSlots(article, 'live article');
+  assert.match(article, /class="campaign__head"/);
+  assert.match(article, /アソシエイトとして/);
 
   assert.match(article, /この記事には広告（アフィリエイトリンク）が含まれます/);
   assert.doesNotMatch(article, /広告リンクはありません/);
   assert.match(about, new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.doesNotMatch(about, /amazon\.co\.jp/);
   assert.doesNotMatch(about, /<!--\s*amazon-disclosure\s*-->/);
-  assert.doesNotMatch(about, /<aside class="campaign"/);
+  assert.doesNotMatch(about, /<aside class="campaign\b/);
   const gone = fs.readFileSync(path.join(r.dist, '404.html'), 'utf8');
   assert.match(gone, /アソシエイトとして/);
-  assert.doesNotMatch(gone, /<aside class="campaign"/);
+  assert.doesNotMatch(gone, /<aside class="campaign\b/);
   assert.doesNotMatch(gone, /amazon\.co\.jp/);
 });
 
@@ -817,8 +885,13 @@ test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日�
     assert.equal(r.code, 0, r.stderr);
     const home = fs.readFileSync(path.join(r.dist, 'index.html'), 'utf8');
     const article = fs.readFileSync(path.join(r.dist, 'zeikin/seido-ok/index.html'), 'utf8');
+    assert.deepEqual(campaignNames(home), c.names, c.name);
+    assertDistributedCampaignSlots(home, c.name);
+    const articleNames = campaignNames(article);
+    assert.ok(articleNames.length >= 1, `${c.name}: 記事にキャンペーンがない`);
+    for (const name of articleNames) assert.ok(c.names.includes(name), `${c.name}: ${name}`);
+    assertNoConsecutivePromos(article, `${c.name} article`);
     for (const html of [home, article]) {
-      assert.deepEqual(campaignNames(html), c.names, c.name);
       if (c.forbidKindle) {
         assert.doesNotMatch(html, /Kindle\+（旧Kindle Unlimited）/, c.name);
         assert.doesNotMatch(html, /Kindle本ブラックフライデーセール/, c.name);
@@ -827,9 +900,13 @@ test('件ごとに期限が切れる。12月8日はAudibleとMusic、12月24日�
         assert.doesNotMatch(html, /node=224493902051/, c.name);
       }
       assert.match(html, /アソシエイトとして/, c.name);
-      assert.match(html, new RegExp(`data-campaign-root data-hide-after="${MUSIC_END_MS}"`), c.name);
-      for (const ms of c.hideAfter) {
-        assert.match(html, new RegExp(`data-hide-after="${ms}"`), `${c.name} ${ms}`);
+      if (campaignNames(html).includes('Amazon Music Unlimited')) {
+        assert.match(html, new RegExp(`data-campaign-root data-campaign-id="music-unlimited-3months" data-hide-after="${MUSIC_END_MS}"`), c.name);
+      }
+      if (html === home) {
+        for (const ms of c.hideAfter) {
+          assert.match(html, new RegExp(`data-hide-after="${ms}"`), `${c.name} ${ms}`);
+        }
       }
       if (!c.hideAfter.includes(KINDLE_END_MS)) {
         assert.doesNotMatch(html, new RegExp(`data-hide-after="${KINDLE_END_MS}"`), c.name);
@@ -963,7 +1040,9 @@ test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら5
   const main = articleHtml.slice(articleHtml.indexOf('<main'), articleHtml.indexOf('</main>'));
   const cards = main.match(/<aside class="af-card\b/g) || [];
   assert.ok(cards.length <= 3, `本文広告カードが3を超えている: ${cards.length} ${article}`);
-  assert.equal((main.match(/<aside class="campaign"/g) || []).length, 1);
+  assert.ok((main.match(/<aside class="campaign\b/g) || []).length >= 1);
+  assertDistributedCampaignSlots(home, 'prod home');
+  assertNoConsecutivePromos(articleHtml, article);
   assert.doesNotMatch(home, /class="reading"/);
 
   const disclosureRe = new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -992,7 +1071,9 @@ test('本番コンテンツは trackingId kakeinoseido-22 で、期限内なら5
     assert.equal(urls[0].searchParams.get('k'), keyword);
     assert.match(block, /rel="sponsored noopener noreferrer"/);
     assert.match(html, /期間限定の案内を出しているあいだは/);
-    assert.ok(html.indexOf('<aside class="campaign"') > start, `${rel}: キャンペーン枠が次の一歩より前`);
+    assert.ok(html.indexOf('<aside class="campaign') > html.search(/<h1[\s>]/), `${rel}: キャンペーンが h1 より前`);
+    assert.ok(html.indexOf('<aside class="campaign') < start, `${rel}: キャンペーンが次の一歩より後だけにある`);
+    assertNoConsecutivePromos(html, rel);
   }
   const seizen = fs.readFileSync(path.join(dist, 'sozoku/seizen-zouyo-7nen/index.html'), 'utf8');
   const seizenStart = seizen.indexOf('<aside class="reading"');
@@ -1050,8 +1131,10 @@ test('reading-paths は tag と開示を付け、h1 より下・キャンペー�
   assert.equal(urls[0].searchParams.get('i'), 'stripbooks');
   assert.match(block, new RegExp(DISCLOSURE.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
   assert.doesNotMatch(block, /\d+円/);
-  assert.equal((html.match(/<aside class="campaign"/g) || []).length, 1);
-  assert.equal(amazonHrefs(html).length, 6);
+  assert.ok((html.match(/<aside class="campaign\b/g) || []).length >= 1);
+  assert.ok(amazonHrefs(html).length >= 2);
+  assert.ok(html.indexOf('<aside class="campaign') < start, 'キャンペーンが次の一歩の直前に固まっていない');
+  assertNoConsecutivePromos(html, 'reading-on article');
   const home = fs.readFileSync(path.join(r.dist, 'index.html'), 'utf8');
   assert.equal(amazonHrefs(home).length, 5);
   assert.doesNotMatch(home, /class="reading"/);
@@ -1068,6 +1151,80 @@ test('キャンペーンの表示用フィールドから title / detail の数�
   });
   assert.notEqual(r.code, 0);
   assert.match(r.stderr, /1,500/);
+});
+
+test('トップと記事でキャンペーン枠は連続せず、各枠が tag と期限で独立して消える', () => {
+  const dist = path.join(SITE, 'test/.out/campaign-prod-slots');
+  fs.rmSync(dist, { recursive: true, force: true });
+  const r = spawnSync(process.execPath, [path.join(SITE, 'build.mjs')], {
+    cwd: SITE,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      KAKEI_TEST: '1',
+      KAKEI_CONTENT: path.join(SITE, 'content'),
+      KAKEI_DIST: dist,
+      KAKEI_NOW: '2026-12-22T12:00:00+09:00',
+    },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const article = fs.readFileSync(path.join(dist, 'zeikin/furusato-nozei-jogen/index.html'), 'utf8');
+  const other = fs.readFileSync(path.join(dist, 'shisan/ideco-nenmatsu-chosei/index.html'), 'utf8');
+  for (const [html, where] of [[home, 'home'], [article, 'furusato'], [other, 'ideco']]) {
+    assertCampaignBelowH1(html, where);
+    assertDistributedCampaignSlots(html, where);
+    assert.equal(campaignNames(html).length, 5, where);
+    for (const href of amazonHrefs(html)) {
+      assert.equal(new URL(href).searchParams.get('tag'), 'kakeinoseido-22', href);
+    }
+  }
+  assert.match(home, /home-cat__title/);
+  const hide = campaignHideScript();
+  assert.match(hide, /data-hide-after/);
+  assert.match(hide, /data-campaign-root/);
+});
+
+test('狭い画面では左右レールの160x600を隠し、デスクトップのサイド配置は残す', () => {
+  const css = fs.readFileSync(path.join(SITE, 'public/styles.css'), 'utf8');
+  assert.match(css, /@media \(max-width: 960px\) \{[\s\S]*?\.l-side \.af-rail[\s\S]*?display:\s*none/);
+  assert.match(css, /@media \(max-width: 960px\) \{[\s\S]*?\.l-rail \.af-rail[\s\S]*?display:\s*none/);
+  assert.match(css, /@media \(min-width: 1280px\) \{[\s\S]*?\.l-rail:not\(:empty\)/);
+});
+
+test('ふるさと納税の申込先は空欄ではなく、楽天のリンク切れ案内も残さない', () => {
+  const dist = path.join(SITE, 'test/.out/campaign-prod-furusato');
+  fs.rmSync(dist, { recursive: true, force: true });
+  const r = spawnSync(process.execPath, [path.join(SITE, 'build.mjs')], {
+    cwd: SITE,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      KAKEI_TEST: '1',
+      KAKEI_CONTENT: path.join(SITE, 'content'),
+      KAKEI_DIST: dist,
+      KAKEI_NOW: '2026-12-22T12:00:00+09:00',
+    },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  for (const slug of ['furusato-nozei-jogen', 'furusato-onestop', 'furusato-kakutei-shinkoku']) {
+    const html = fs.readFileSync(path.join(dist, `zeikin/${slug}/index.html`), 'utf8');
+    const start = html.indexOf('申込先の例（広告を含みます）</h2>');
+    assert.ok(start !== -1, slug);
+    const section = html.slice(start, html.indexOf('<h2', start + 1));
+    assert.match(section, /class="af-card/, `${slug}: 申込先に広告カードがない`);
+    assert.match(section, /p_id=54/, `${slug}: 楽天市場のASPリンクがない`);
+    assert.doesNotMatch(html, /右の欄には楽天市場の例もあります/, slug);
+    assert.match(section, /楽天市場の中に「楽天ふるさと納税」があります/, slug);
+    const main = html.slice(html.indexOf('<main'), html.indexOf('</main>'));
+    const cards = main.match(/<aside class="af-card\b/g) || [];
+    assert.ok(cards.length <= 3, `${slug}: 本文広告が3を超えている`);
+  }
+  const links = JSON.parse(fs.readFileSync(path.join(SITE, 'content/links.json'), 'utf8'));
+  assert.equal(links['rakuten-ichiba'].promotionId, 54);
+  assert.ok(links['rakuten-ichiba'].url.includes('af.moshimo.com'));
+  assert.equal(links['7748'], undefined);
+  assert.equal(links['170'], undefined);
 });
 
 test('reading-paths の url が www.amazon.co.jp 以外ならビルドが落ちる', () => {

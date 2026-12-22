@@ -178,8 +178,15 @@ No.2030 の具体例には「（10） 特定の寄附をしたとき（寄附金
 
 ふるさと納税の申込先はいくつもあり、**どこから申し込んでも、確定申告の条件や控除の計算式は変わりません。** 次の例は、このサイトが広告契約をしているサービスです（リンク先での申し込みにより、当サイトが報酬を受け取ることがあります）。内容や条件はリンク先で確認してください。
 
-[[AF:pokemaru-furusato]]
-[[AF:furusato-nippon]]
+[[AFHere:pokemaru-furusato]]
+
+別の申込先の例です。
+
+[[AFHere:furusato-nippon]]
+
+楽天市場の例です。楽天市場の中に「楽天ふるさと納税」があります。
+
+[[AFHere:rakuten-ichiba]]
 
 [[AFLeft:yayoi-kakuteishinkoku]]
 [[AFSide:mf-kakuteishinkoku]]

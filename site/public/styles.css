@@ -133,6 +133,17 @@ a:hover { text-decoration: none; }
   }
 }
 
+/* 単カラムでは左右レールの 160x600 が本文の下に落ちる。デスクトップ用の縦長は出さない。
+ * ASP の HTML はそのまま残し、狭い幅でだけ隠す。901px 以上のサイド配置は変えない。 */
+@media (max-width: 960px) {
+  .l-rail .af-rail,
+  .l-side .af-rail,
+  .l-rail .af-banner-only,
+  .l-side .af-banner-only {
+    display: none;
+  }
+}
+
 .l-main { min-width: 0; }
 
 .crumbs {
@@ -1049,13 +1060,21 @@ h2.reading__title {
 }
 
 /* ---- 期間限定キャンペーン（Amazon）。案A: 独立カード＋お得度ハイライト。
- * h1 より前には置かない。本文の広告カードとは別枠。1件でも3件以上でも縦に積む。 */
+ * h1 より前には置かない。本文の広告カードとは別枠。枠は1件ずつ離して置く。 */
 .campaign {
   margin: 2.75rem 0 0;
   padding: 0;
   background: none;
   border: 0;
   scroll-margin-top: 5.5rem;
+}
+.campaign--slot { margin: 1.85rem 0; }
+.home-cat { margin: 0 0 .4rem; }
+.home-cat__title {
+  margin: 1.6rem 0 .9rem;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--fg-strong);
 }
 .campaign__head {
   display: flex;
@@ -1076,6 +1095,11 @@ h2.reading__title {
   border: 1px solid var(--warn-line);
   border-radius: 4px;
   line-height: 1.6;
+}
+.campaign__kicker--limited {
+  color: var(--accent);
+  background: var(--accent-weak);
+  border-color: #b7e4dc;
 }
 .post h2.campaign__title,
 h2.campaign__title {

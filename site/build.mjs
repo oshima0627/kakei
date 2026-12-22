@@ -1189,18 +1189,20 @@ for (const a of articles) {
     '',
   );
   // 広告が1つも描画されない記事に「広告が含まれます」とは書かない（台帳にバナーが無い検査用も含む）。
-  const campaignHtml = campaignProgram.html;
+  const campaignSlots = [...(campaignProgram.slots || [])];
+  const campaignPlaced = insertCampaignSlotsIntoBody(html, campaignSlots);
+  const bodyWithCampaigns = campaignPlaced.html;
   // 本の検索リンクはキャンペーン枠の件数に数えない。h1 より下、関連記事の直後。
   const readingHtml = readingPaths.htmlFor(a.slug, campaignProgram.active);
   const articleHasAd =
-    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml || campaignHtml || readingHtml) ||
-    html.includes('class="af-card') ||
-    html.includes('class="buy"') ||
-    html.includes('af-banner-only');
-  // キャンペーン枠は本文の H2 間広告（最大3）にも左右レールにも数えない。記事末の1枠。
+    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml || campaignProgram.active || readingHtml) ||
+    bodyWithCampaigns.includes('class="af-card') ||
+    bodyWithCampaigns.includes('class="buy"') ||
+    bodyWithCampaigns.includes('af-banner-only');
+  // キャンペーン枠は本文の H2 間広告（最大3）にも左右レールにも数えない。
   const articlePr = site.affiliateEnabled
     ? (articleHasAd ? prNoticeReal : '')
-    : (campaignHtml ? prNoticeReal : prNoticePending);
+    : (campaignProgram.active ? prNoticeReal : prNoticePending);
   const cname = catName(a.category);
 
   // 関連記事は同じカテゴリを優先し、足りない分だけ他カテゴリで埋める。
@@ -1236,16 +1238,20 @@ for (const a of articles) {
     leadAdHtml +
     eyecatch +
     (hasToc(parsed.headings) ? `<nav class="toc"><p class="toc__title">目次</p>${tocList(parsed.headings)}</nav>` : '') +
-    html +
+    bodyWithCampaigns +
     shareButtons(a.title, a.url) +
     // 記事が1本しかないうちは「関連記事」の枠だけ出しても意味がないので省く
     (related.length
       ? `<section class="related"><h2 class="related__title">関連記事</h2>${postListHtml(related, 'related__list')}</section>`
       : '') +
+    // 本文の隙間に入り切らなかった1件だけ、関連記事のあとへ置く。次の一歩がある記事では連続するので置かない。
+    (!readingHtml && related.length && campaignPlaced.remaining.length
+      ? campaignPlaced.remaining.shift()
+      : '') +
     readingHtml +
-    campaignHtml +
     `</article>`;
   assertNoRawInlineAd(articleHtml, a.file);
+  assertNoConsecutivePromos(articleHtml, a.file);
   const articleCrumbs = [
     { path: '/', label: 'ホーム' },
     { path: `/${a.category}/`, label: cname },
@@ -1367,10 +1373,12 @@ for (const c of site.categories) {
         `<h1>${esc(c.name)}の記事一覧</h1>` +
         categoryTabs(c.slug) +
         `<p class="lead">${esc(c.name)}に関する記事の一覧です。金額・要件には、出典URLと確認日を添えています。</p>` +
-        articleCards(list) +
-        campaignProgram.html,
-      year: String(new Date().getFullYear()),
+        cardsWithCampaignSlots(list, campaignProgram.slots),
     }),
+  );
+  assertNoConsecutivePromos(
+    `<h1>${esc(c.name)}の記事一覧</h1>` + cardsWithCampaignSlots(list, campaignProgram.slots),
+    `${c.slug}/index.html`,
   );
 }
 
@@ -1418,6 +1426,105 @@ function articleCards(list) {
         `</span></a></li>`,
     )
     .join('')}</ul>`;
+}
+
+function endsWithPromo(html) {
+  const trimmed = String(html).replace(/\s+$/g, '');
+  if (!/<\/aside>$/.test(trimmed)) return false;
+  const last = trimmed.slice(trimmed.lastIndexOf('<aside'));
+  return /^<aside class="[^"]*\b(?:af-card|campaign|reading)\b/.test(last);
+}
+
+function assertNoConsecutivePromos(html, where) {
+  const re = /<aside class="(?:af-card\b[^"]*|campaign\b[^"]*|reading)"[\s\S]*?<\/aside>/g;
+  let prevEnd = -1;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    if (prevEnd !== -1 && html.slice(prevEnd, m.index).trim() === '') {
+      throw new Error(`${where}: 広告・キャンペーン・PR枠が連続しています`);
+    }
+    prevEnd = m.index + m[0].length;
+  }
+}
+
+function splitEvenly(list, parts) {
+  const n = Math.max(1, Math.min(parts, list.length || 1));
+  if (!list.length) return [[]];
+  const chunks = [];
+  let start = 0;
+  for (let i = 0; i < n; i++) {
+    const end = Math.round(((i + 1) * list.length) / n);
+    chunks.push(list.slice(start, Math.max(end, start + 1)));
+    start = Math.max(end, start + 1);
+  }
+  return chunks.filter((chunk) => chunk.length);
+}
+
+/**
+ * 記事カードの塊のあいだに、キャンペーン枠を1件ずつ挟む。
+ * 塊が足りないときは置ける件数だけ出し、余りを末尾に積まない。
+ */
+function cardsWithCampaignSlots(list, slots) {
+  const live = slots || [];
+  if (!live.length) return articleCards(list);
+  if (!list.length) return articleCards(list);
+  const chunkCount = Math.min(list.length, live.length);
+  const chunks = splitEvenly(list, chunkCount);
+  let html = '';
+  let i = 0;
+  for (const chunk of chunks) {
+    html += articleCards(chunk);
+    if (i < live.length) html += live[i++];
+  }
+  return html;
+}
+
+/** トップはカテゴリごとの記事一覧のあいだに1件ずつ置く。カテゴリが足りなければカード分割へ落とす。 */
+function homeListWithCampaignSlots(articles, slots) {
+  const live = slots || [];
+  if (!live.length) {
+    return categoryTabs('') + articleCards(articles);
+  }
+  const groups = site.categories
+    .map((c) => ({ cat: c, list: articles.filter((a) => a.category === c.slug) }))
+    .filter((g) => g.list.length);
+  if (groups.length >= live.length) {
+    let html = categoryTabs('');
+    let i = 0;
+    for (const g of groups) {
+      html +=
+        `<section class="home-cat">` +
+        `<h2 class="home-cat__title">${esc(g.cat.name)}</h2>` +
+        articleCards(g.list) +
+        `</section>`;
+      if (i < live.length) html += live[i++];
+    }
+    return html;
+  }
+  return categoryTabs('') + cardsWithCampaignSlots(articles, live);
+}
+
+/**
+ * 本文の H2 区切りへキャンペーンを1件ずつ入れる。
+ * 直前が広告・キャンペーンならその隙間は使わない。置けなかった分は呼び出し側へ返す。
+ */
+function insertCampaignSlotsIntoBody(html, slots) {
+  const live = [...(slots || [])];
+  if (!live.length) return { html, remaining: [] };
+  const parts = html.split(/(?=<h2\b)/i);
+  const out = [parts[0]];
+  for (let i = 1; i < parts.length; i++) {
+    // 最初の本文 H2 の直前には置かない。導入と目次の直後に広告が来ると読み始めが重い。
+    if (i > 1 && live.length && !endsWithPromo(out[out.length - 1])) {
+      out.push(live.shift());
+    }
+    out.push(parts[i]);
+  }
+  let joined = out.join('');
+  if (live.length && !endsWithPromo(joined)) {
+    joined += live.shift();
+  }
+  return { html: joined, remaining: live };
 }
 
 
@@ -1479,11 +1586,13 @@ writeFile(
       `<p class="hero__tagline">${esc(site.tagline)}</p>` +
       `<p class="lead">${esc(site.description)}</p></section>` +
       (homeAf.body ? homeAf.body + '\n' : '') +
-      categoryTabs('') +
-      articleCards(byRecent) +
-      campaignProgram.html,
+      homeListWithCampaignSlots(byRecent, campaignProgram.slots),
     year: String(new Date().getFullYear()),
   }),
+);
+assertNoConsecutivePromos(
+  (homeAf.body ? homeAf.body + '\n' : '') + homeListWithCampaignSlots(byRecent, campaignProgram.slots),
+  'index.html',
 );
 
 // ---- サイトマップ（HTML）
