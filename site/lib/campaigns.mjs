@@ -42,6 +42,7 @@ function emptyProgram(reason) {
     active: false,
     reason,
     html: '',
+    slots: [],
     disclosureHtml: '',
     script: '',
     count: 0,
@@ -310,28 +311,36 @@ export function renderCampaignProgram(config, nowMs) {
   }
 
   const hideAfter = Math.max(...live.map((c) => c.endMs));
-  const items = live.map((c) => renderCampaignItem(c, trackingId)).join('');
-
-  const html =
-    `<aside class="campaign" data-campaign-root data-hide-after="${hideAfter}" aria-label="期間限定の広告">` +
-    `<div class="campaign__head">` +
-    `<p class="campaign__kicker">広告</p>` +
-    `<h2 class="campaign__title">${esc(heading)}</h2>` +
-    `</div>` +
-    `<ul class="campaign__list">${items}</ul>` +
-    `<p class="campaign__note">${esc(config.priceNote.trim())}</p>` +
-    disclosureParagraph('campaign__disclosure', hideAfter, config.associateDisclosure.trim()) +
-    `</aside>`;
+  const priceNote = config.priceNote.trim();
+  const disclosure = config.associateDisclosure.trim();
+  // 1件ずつ独立した枠にする。期限切れのとき見出しだけが残らないよう、枠全体に data-hide-after を付ける。
+  const slots = live.map((c) => renderCampaignSlot(c, trackingId, heading, priceNote, disclosure));
 
   return {
     active: true,
     reason: 'live',
-    html,
-    disclosureHtml: disclosureParagraph('disclosure disclosure--amazon', hideAfter, config.associateDisclosure.trim()),
+    html: slots.join(''),
+    slots,
+    disclosureHtml: disclosureParagraph('disclosure disclosure--amazon', hideAfter, disclosure),
     script: `<script>${campaignHideScript()}</script>`,
     count: live.length,
     trackingId,
   };
+}
+
+function renderCampaignSlot(c, trackingId, heading, priceNote, disclosure) {
+  return (
+    `<aside class="campaign campaign--slot" data-campaign-root data-campaign-id="${esc(c.id)}" data-hide-after="${c.endMs}" aria-label="期間限定の広告">` +
+    `<div class="campaign__head">` +
+    `<p class="campaign__kicker">広告</p>` +
+    `<p class="campaign__kicker campaign__kicker--limited">期間限定</p>` +
+    `<h2 class="campaign__title">${esc(heading)}</h2>` +
+    `</div>` +
+    `<ul class="campaign__list">${renderCampaignItem(c, trackingId)}</ul>` +
+    `<p class="campaign__note">${esc(priceNote)}</p>` +
+    disclosureParagraph('campaign__disclosure', c.endMs, disclosure) +
+    `</aside>`
+  );
 }
 
 export function loadCampaigns(contentDir, nowMs) {
@@ -461,7 +470,7 @@ function renderReadingPath(entry, data, { trackingId, disclosure, campaignActive
     .map((p) => `<p class="reading__lead">${sentenceBreak(p)}</p>`)
     .join('');
   const campaignLine = showCampaign
-    ? `<p class="reading__lead">${sentenceBreak('期間限定の案内を出しているあいだは、直後の枠にもリンクがあります。')}</p>`
+    ? `<p class="reading__lead">${sentenceBreak('期間限定の案内を出しているあいだは、このページにもリンクがあります。')}</p>`
     : '';
   const items = entry.links
     .map((link) => {
