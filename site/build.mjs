@@ -1195,7 +1195,7 @@ for (const a of articles) {
   // 本の検索リンクはキャンペーン枠の件数に数えない。h1 より下、関連記事の直後。
   const readingHtml = readingPaths.htmlFor(a.slug, campaignProgram.active);
   const articleHasAd =
-    Boolean(leadAdHtml || sideAdsHtml || leftAdsHtml || campaignProgram.active || readingHtml) ||
+    Boolean(leadAdHtml || campaignProgram.active || readingHtml) ||
     bodyWithCampaigns.includes('class="af-card') ||
     bodyWithCampaigns.includes('class="buy"') ||
     bodyWithCampaigns.includes('af-banner-only');
@@ -1287,15 +1287,10 @@ for (const a of articles) {
         publisher: { '@type': 'Organization', name: site.name },
       }, breadcrumbLd(articleCrumbs, a.url)]),
       breadcrumb: crumbs(articleCrumbs),
-      sidebarLeft: leftAdsHtml,
-      sidebar:
-        (hasToc(parsed.headings) ? widget('目次', `<div class="toc toc--side">${tocList(parsed.headings)}</div>`) : '') +
-        sideAdsHtml +
-        aboutWidget +
-        widget('新着記事', postListHtml(byRecent.slice(0, 5))) +
-        categoryWidget,
+      sidebarLeft: '',
+      sidebar: '',
       content: articleHtml,
-      year: String(new Date(a.updated).getFullYear()),
+      year: BUILD_DATE.slice(0, 4),
     }),
   );
 }
@@ -1333,10 +1328,214 @@ for (const p of pages) {
       }),
       breadcrumb: crumbs([{ path: '/', label: 'ホーム' }, { label: p.title }]),
       sidebarLeft: '',
-      sidebar: aboutWidget + widget('新着記事', postListHtml(byRecent.slice(0, 5))) + categoryWidget,
+      sidebar: '',
       content: pageHtml,
-      year: String(new Date(p.updated).getFullYear()),
+      year: BUILD_DATE.slice(0, 4),
     }),
+  );
+}
+
+const AGENCY_BY_HOST = [
+  ['nta.go.jp', '国税庁'],
+  ['mhlw.go.jp', '厚生労働省'],
+  ['mext.go.jp', '文部科学省'],
+  ['cfa.go.jp', 'こども家庭庁'],
+  ['nenkin.go.jp', '日本年金機構'],
+  ['soumu.go.jp', '総務省'],
+  ['jasso.go.jp', 'JASSO'],
+  ['mlit.go.jp', '国土交通省'],
+  ['mof.go.jp', '財務省'],
+  ['moj.go.jp', '法務省'],
+  ['courts.go.jp', '裁判所'],
+  ['jfc.go.jp', '日本政策金融公庫'],
+  ['ideco-koushiki.jp', 'iDeCo公式'],
+  ['e-gov.go.jp', 'e-Gov'],
+  ['cao.go.jp', '内閣府'],
+];
+
+function sourceAgencies(a) {
+  const names = [];
+  for (const raw of String(a.sources || '').split('|')) {
+    try {
+      const host = new URL(raw.trim()).hostname.replace(/^www\./, '');
+      const hit = AGENCY_BY_HOST.find(([suffix]) => host === suffix || host.endsWith(`.${suffix}`));
+      const name = hit ? hit[1] : '';
+      if (name && !names.includes(name)) names.push(name);
+    } catch {
+      /* sources の https 検査は assertSources 済み */
+    }
+  }
+  return names.slice(0, 2).join('・') || '公式一次情報';
+}
+
+/** カードの金額バッジ。記事の題名・概要・seido に実際にある数字だけを使う。無いときは分類名。 */
+const CARD_BADGES = {
+  'kyoikuhi/koukou-mushouka': { text: '私立上限 457,200円', kind: 'amount' },
+  'kyoikuhi/jidouteate': { text: '第3子以降 月30,000円', kind: 'amount' },
+  'kyoikuhi/daigaku-mushouka': { text: '国公立授業料 年54万円', kind: 'amount' },
+  'kyoikuhi/kuni-kyouiku-loan': { text: '子ども1人 350万円', kind: 'amount' },
+  'kyoikuhi/kyouiku-shikin-ikkatsu-zouyo': { text: '非課税 1,500万円', kind: 'amount' },
+  'kyoikuhi/hoiku-mushouka': { text: '3〜5歳児クラス', kind: 'topic' },
+  'kyoikuhi/daisanshi-1000man-teigen': { text: '提言案・未決定', kind: 'topic' },
+  'kyoikuhi/shogakukin-henkan': { text: '返還総額は減らない', kind: 'topic' },
+  'kyoikuhi/shuugaku-enjo': { text: '実施主体は市町村', kind: 'topic' },
+  'zeikin/fuyou-no-kabe': { text: '所得税 178万円', kind: 'amount' },
+  'zeikin/jutaku-loan-koujo': { text: '控除率 0.7％', kind: 'amount' },
+  'zeikin/kougaku-ryouyouhi': { text: '年間上限 530,000円', kind: 'amount' },
+  'zeikin/iryouhi-koujo': { text: '下限 10万円', kind: 'amount' },
+  'zeikin/seimei-hokenryo-koujo': { text: '上限 12万円', kind: 'amount' },
+  'zeikin/furusato-nozei-jogen': { text: '実質負担 2,000円', kind: 'amount' },
+  'zeikin/furusato-onestop': { text: '寄附先 5団体以内', kind: 'amount' },
+  'zeikin/furusato-kakutei-shinkoku': { text: '自己負担 2,000円', kind: 'amount' },
+  'nenkin/kuriage-kurisage': { text: '繰下げ 月0.7％', kind: 'amount' },
+  'nenkin/izoku-nenkin': { text: '2028年4月見直し', kind: 'topic' },
+  'nenkin/kafu-nenkin': { text: '老齢基礎の4分の3', kind: 'amount' },
+  'nenkin/gakusei-nofu-tokurei': { text: '受給資格期間に入る', kind: 'topic' },
+  'shisan/ideco-jougen': { text: '会社員 月62,000円', kind: 'amount' },
+  'shisan/ideco-kaisei-tetsuzuki': { text: '2026年12月1日施行', kind: 'topic' },
+  'shisan/ideco-nenmatsu-chosei': { text: '掛金の全額控除', kind: 'topic' },
+  'shisan/taishoku-shotoku': { text: '勤続20年以下 年40万円', kind: 'amount' },
+  'sozoku/shoukibo-takuchi': { text: '評価額 80％減額', kind: 'amount' },
+  'sozoku/seimeihoken-hikazei': { text: '500万円×法定相続人', kind: 'amount' },
+  'sozoku/sozokuzei-kiso-koujo': { text: '3,000万円＋600万円×人数', kind: 'amount' },
+  'sozoku/akiya-3000man-koujo': { text: '最高3,000万円', kind: 'amount' },
+  'sozoku/seizen-zouyo-7nen': { text: '加算期間 7年', kind: 'amount' },
+  'sozoku/sozoku-houki-kigen': { text: '期間 3か月', kind: 'amount' },
+  'sozoku/sozoku-touki-gimuka': { text: '期限 3年以内', kind: 'amount' },
+};
+
+function cardBadge(a) {
+  return CARD_BADGES[a.slug] || { text: catName(a.category) || '制度', kind: 'topic' };
+}
+
+const LIFE_EVENTS = [
+  {
+    id: 'life-kosodate',
+    icon: 'baby',
+    title: '出産・子育て',
+    sub: '児童手当・保育',
+    href: '/#life-kosodate',
+    slugs: ['kyoikuhi/jidouteate', 'kyoikuhi/hoiku-mushouka', 'kyoikuhi/daisanshi-1000man-teigen'],
+  },
+  {
+    id: 'life-shingaku',
+    icon: 'cap',
+    title: '進学・学費',
+    sub: '高校・大学無償化',
+    href: '/#life-shingaku',
+    slugs: [
+      'kyoikuhi/koukou-mushouka',
+      'kyoikuhi/daigaku-mushouka',
+      'kyoikuhi/kuni-kyouiku-loan',
+      'kyoikuhi/shogakukin-henkan',
+      'kyoikuhi/shuugaku-enjo',
+      'kyoikuhi/kyouiku-shikin-ikkatsu-zouyo',
+      'nenkin/gakusei-nofu-tokurei',
+    ],
+  },
+  {
+    id: 'life-home',
+    icon: 'home',
+    title: 'マイホーム',
+    sub: '住宅ローン0.7%',
+    href: '/zeikin/jutaku-loan-koujo/',
+    slugs: ['zeikin/jutaku-loan-koujo'],
+  },
+  {
+    id: 'life-iryou',
+    icon: 'heart',
+    title: '医療・入院',
+    sub: '高額療養費・控除',
+    href: '/#life-iryou',
+    slugs: ['zeikin/kougaku-ryouyouhi', 'zeikin/iryouhi-koujo', 'zeikin/seimei-hokenryo-koujo'],
+  },
+  {
+    id: 'life-rougo',
+    icon: 'clock',
+    title: '老後・年金',
+    sub: 'iDeCo・繰下げ',
+    href: '/#life-rougo',
+    slugs: [
+      'nenkin/kuriage-kurisage',
+      'nenkin/izoku-nenkin',
+      'nenkin/kafu-nenkin',
+      'shisan/ideco-jougen',
+      'shisan/ideco-kaisei-tetsuzuki',
+      'shisan/ideco-nenmatsu-chosei',
+    ],
+  },
+  {
+    id: 'life-sozoku',
+    icon: 'scale',
+    title: '相続・退職',
+    sub: '80%減額・非課税',
+    href: '/#life-sozoku',
+    slugs: [
+      'sozoku/shoukibo-takuchi',
+      'sozoku/seimeihoken-hikazei',
+      'sozoku/sozokuzei-kiso-koujo',
+      'sozoku/akiya-3000man-koujo',
+      'sozoku/seizen-zouyo-7nen',
+      'sozoku/sozoku-houki-kigen',
+      'sozoku/sozoku-touki-gimuka',
+      'shisan/taishoku-shotoku',
+    ],
+  },
+];
+
+const LIFE_ICONS = {
+  baby: '<circle cx="12" cy="7" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+  cap: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 2 2.7 3.5 6 3.5s6-1.5 6-3.5v-5"/>',
+  home: '<path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V20h14V9.5"/>',
+  heart: '<path d="M12 20s-7-4.5-8.5-9A5 5 0 0 1 12 6a5 5 0 0 1 8.5 5c-1.5 4.5-8.5 9-8.5 9z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  scale: '<path d="M12 3v18M5 7h14M6 7l-2.5 6h5zM18 7l-2.5 6h5zM8 21h8"/>',
+};
+
+function lifeIcon(name) {
+  return `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${LIFE_ICONS[name]}</svg>`;
+}
+
+function articlesForLifeEvent(list, event) {
+  const want = new Set(event.slugs);
+  return list.filter((a) => want.has(a.slug));
+}
+
+function leftoverArticles(list) {
+  const used = new Set(LIFE_EVENTS.flatMap((ev) => ev.slugs));
+  return list.filter((a) => !used.has(a.slug));
+}
+
+function homeHeroHtml(articleCount) {
+  const tiles = LIFE_EVENTS.map(
+    (ev, i) =>
+      `<a class="ev${i < 2 ? ' ev--hot' : ''}" href="${ev.href}">` +
+      `<span class="ev-ic">${lifeIcon(ev.icon)}</span>` +
+      `<span><b>${esc(ev.title)}</b><span>${esc(ev.sub)}</span></span></a>`,
+  ).join('');
+  return (
+    `<section class="hero-c" id="life-events">` +
+    `<div class="hero-c__left">` +
+    `<h1>今のライフイベントから、使えるお金の制度を探す</h1>` +
+    `<p class="hero-c__lead">難しい制度名を知らなくても大丈夫。国税庁・厚労省・文科省の公式原文から要件と金額を確認できます。</p>` +
+    `<div class="events">${tiles}</div>` +
+    `</div>` +
+    `<aside class="calc" aria-label="2026年 制度の金額早わかり">` +
+    `<div class="calc-h"><span>2026年 制度の金額早わかり</span><span class="calc-tag">公式一次情報</span></div>` +
+    `<div class="crows">` +
+    `<a class="crow" href="/kyoikuhi/koukou-mushouka/"><span>高校無償化（私立上限）</span><b>年 457,200円</b><small>令和8年度〜所得制限なし</small></a>` +
+    `<a class="crow" href="/kyoikuhi/jidouteate/"><span>児童手当（第3子以降）</span><b>月 30,000円</b><small>22歳年度末までの兄姉を数える</small></a>` +
+    `<a class="crow" href="/shisan/ideco-jougen/"><span>iDeCo（会社員上限）</span><b>月 62,000円</b><small>2026年12月から一本化</small></a>` +
+    `<a class="crow" href="/zeikin/kougaku-ryouyouhi/"><span>高額療養費（年間上限）</span><b>年 530,000円</b><small>2026年8月から新設</small></a>` +
+    `</div>` +
+    `<p class="calc-f"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3z"/><path d="m9 12 2 2 4-4"/></svg> 全${articleCount}制度を出典URL・確認日つきで解説</p>` +
+    `</aside>` +
+    `</section>` +
+    `<div class="calc-strip">` +
+    `<a href="/kyoikuhi/koukou-mushouka/"><span>高校無償化</span><b>45.7万円</b></a>` +
+    `<a href="/kyoikuhi/jidouteate/"><span>児童手当3子</span><b>月3万円</b></a>` +
+    `<a href="/shisan/ideco-jougen/"><span>iDeCo会社員</span><b>月6.2万円</b></a>` +
+    `</div>`
   );
 }
 
@@ -1368,12 +1567,13 @@ for (const c of site.categories) {
       // （follow なので記事へのリンクはたどられる）。2つ目のカテゴリができたら自動で index される。
       robots: showCategoryNav ? '' : '<meta name="robots" content="noindex,follow">',
       sidebarLeft: '',
-      sidebar: aboutWidget + widget('新着記事', postListHtml(byRecent.slice(0, 5))) + categoryWidget,
+      sidebar: '',
       content:
         `<h1>${esc(c.name)}の記事一覧</h1>` +
         categoryTabs(c.slug) +
         `<p class="lead">${esc(c.name)}に関する記事の一覧です。金額・要件には、出典URLと確認日を添えています。</p>` +
         cardsWithCampaignSlots(list, campaignProgram.slots),
+      year: BUILD_DATE.slice(0, 4),
     }),
   );
   assertNoConsecutivePromos(
@@ -1413,18 +1613,21 @@ function categoryTabs(current) {
 function articleCards(list) {
   if (!list.length) return '<p>記事はまだありません。</p>';
   return `<ul class="card-grid">${list
-    .map(
-      (a) =>
+    .map((a) => {
+      const badge = cardBadge(a);
+      const amtClass = badge.kind === 'amount' ? 'card__amt' : 'card__amt card__amt--topic';
+      return (
         `<li class="card"><a class="card__link" href="/${a.slug}/">` +
+        `<span class="card__thumbwrap">` +
         (a.eyecatch ? `<img class="card__thumb" src="${a.eyecatch}" alt="" width="1200" height="630" loading="lazy" decoding="async">` : '') +
+        `<span class="${amtClass}">${esc(badge.text)}</span>` +
+        `</span>` +
         `<span class="card__body">` +
-        `<span class="card__cat">${esc(catName(a.category))}</span>` +
         `<span class="card__title">${esc(a.title)}</span>` +
-        `<span class="card__desc">${esc(a.description)}</span>` +
-        `<span class="card__meta"><span class="card__checked">✓確認日 <time datetime="${esc(a.checkedAt)}">${esc(a.checkedAt)}</time></span>` +
-        `<span class="card__sources">出典${sourceCount(a)}件</span></span>` +
-        `</span></a></li>`,
-    )
+        `<span class="card__meta"><span>${esc(catName(a.category))}</span><span>${esc(sourceAgencies(a))}</span></span>` +
+        `</span></a></li>`
+      );
+    })
     .join('')}</ul>`;
 }
 
@@ -1482,26 +1685,37 @@ function cardsWithCampaignSlots(list, slots) {
 /** トップはカテゴリごとの記事一覧のあいだに1件ずつ置く。カテゴリが足りなければカード分割へ落とす。 */
 function homeListWithCampaignSlots(articles, slots) {
   const live = slots || [];
-  if (!live.length) {
-    return categoryTabs('') + articleCards(articles);
-  }
-  const groups = site.categories
-    .map((c) => ({ cat: c, list: articles.filter((a) => a.category === c.slug) }))
+  const groups = LIFE_EVENTS
+    .map((ev) => ({ id: ev.id, title: ev.title, list: articlesForLifeEvent(articles, ev) }))
     .filter((g) => g.list.length);
-  if (groups.length >= live.length) {
+  const rest = leftoverArticles(articles);
+  if (rest.length) groups.push({ id: 'life-kakei', title: '家計の税金・控除', list: rest });
+  if (!groups.length) return categoryTabs('') + articleCards(articles);
+  if (!live.length || groups.length < live.length) {
     let html = categoryTabs('');
-    let i = 0;
-    for (const g of groups) {
-      html +=
-        `<section class="home-cat">` +
-        `<h2 class="home-cat__title">${esc(g.cat.name)}</h2>` +
-        articleCards(g.list) +
-        `</section>`;
-      if (i < live.length) html += live[i++];
+    if (!live.length) {
+      for (const g of groups) {
+        html +=
+          `<section class="home-cat" id="${g.id}">` +
+          `<h2 class="home-cat__title">${esc(g.title)}</h2>` +
+          articleCards(g.list) +
+          `</section>`;
+      }
+      return html;
     }
-    return html;
+    return categoryTabs('') + cardsWithCampaignSlots(articles, live);
   }
-  return categoryTabs('') + cardsWithCampaignSlots(articles, live);
+  let html = categoryTabs('');
+  let i = 0;
+  for (const g of groups) {
+    html +=
+      `<section class="home-cat" id="${g.id}">` +
+      `<h2 class="home-cat__title">${esc(g.title)}</h2>` +
+      articleCards(g.list) +
+      `</section>`;
+    if (i < live.length) html += live[i++];
+  }
+  return html;
 }
 
 /**
@@ -1528,40 +1742,8 @@ function insertCampaignSlotsIntoBody(html, slots) {
 }
 
 
-/**
- * トップページ用の広告（homepage に [[AF:]] が無いので固定キーで差し込む）。
- * affiliateEnabled=false のときは全部空。URL は links.json の既存キーのみ（組み立てない）。
- * 左レール: 縦長のみ（af-banner-only）。右サイド: 縦長を about の前。本文: 横長 af-card は最大1本（連続禁止）。
- */
-function homeAds() {
-  if (!site.affiliateEnabled) {
-    return { left: '', side: '', body: '' };
-  }
-  const sideCard = (key) => {
-    const entry = links[key];
-    if (!entry || !entry.url) return '';
-    if (!(entry.bannerHtmlSide || entry.bannerHtml)) return '';
-    return renderAfCard(entry, entry.label, { side: true });
-  };
-  const bodyCard = (key) => {
-    const entry = links[key];
-    if (!entry || !entry.url || !entry.bannerHtml) return '';
-    return renderAfCard(entry, entry.label, { side: false, eager: true });
-  };
-  const wrapRail = (html) =>
-    html ? `<div class="af-rail" aria-label="広告">${html}</div>` : '';
-
-  // 左: 弥生（bannerHtmlSide 160x600）／右: MF（同）／本文: 横長は1本だけ（連続スタック禁止）
-  const left = wrapRail(sideCard('yayoi-kakuteishinkoku'));
-  const side = wrapRail(sideCard('mf-kakuteishinkoku'));
-  // トップ本文は max 1。2本並べると intro 直下で広告が連なり UX が悪い。
-  const body = bodyCard('yayoi-kakuteishinkoku');
-  return { left, side, body };
-}
-
 // ---- トップページ
 
-const homeAf = homeAds();
 writeFile(
   'index.html',
   render(baseTpl, {
@@ -1579,19 +1761,14 @@ writeFile(
       inLanguage: site.lang,
     }),
     breadcrumb: '',
-    sidebarLeft: homeAf.left,
-    sidebar: homeAf.side + aboutWidget + categoryWidget,
-    content:
-      `<section class="hero"><h1>${esc(site.name)}</h1>` +
-      `<p class="hero__tagline">${esc(site.tagline)}</p>` +
-      `<p class="lead">${esc(site.description)}</p></section>` +
-      (homeAf.body ? homeAf.body + '\n' : '') +
-      homeListWithCampaignSlots(byRecent, campaignProgram.slots),
-    year: String(new Date().getFullYear()),
+    sidebarLeft: '',
+    sidebar: '',
+    content: homeHeroHtml(articles.length) + homeListWithCampaignSlots(byRecent, campaignProgram.slots),
+    year: BUILD_DATE.slice(0, 4),
   }),
 );
 assertNoConsecutivePromos(
-  (homeAf.body ? homeAf.body + '\n' : '') + homeListWithCampaignSlots(byRecent, campaignProgram.slots),
+  homeHeroHtml(articles.length) + homeListWithCampaignSlots(byRecent, campaignProgram.slots),
   'index.html',
 );
 
@@ -1608,7 +1785,7 @@ writeFile(
     jsonLd: '',
     breadcrumb: crumbs([{ path: '/', label: 'ホーム' }, { label: 'サイトマップ' }]),
     sidebarLeft: '',
-    sidebar: aboutWidget + categoryWidget,
+    sidebar: '',
     content:
       '<article class="post"><h1>サイトマップ</h1>' +
       site.categories
@@ -1621,7 +1798,7 @@ writeFile(
       '<h2>このサイトについて</h2><ul>' +
       site.nav.map((n) => `<li><a href="${n.path}">${esc(n.label)}</a></li>`).join('') +
       '</ul></article>',
-    year: String(new Date().getFullYear()),
+    year: BUILD_DATE.slice(0, 4),
   }),
 );
 
@@ -1640,7 +1817,7 @@ writeFile(
     sidebarLeft: '',
     sidebar: '',
     content: '<h1>ページが見つかりません</h1><p><a href="/">トップへ戻る</a></p><p><a href="/sitemap/">サイトマップから探す</a></p>',
-    year: String(new Date().getFullYear()),
+    year: BUILD_DATE.slice(0, 4),
   }),
 );
 

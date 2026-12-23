@@ -337,28 +337,49 @@ test('記事ページに BreadcrumbList の構造化データが出る（見た�
   assert.match(bc.itemListElement[2].item, /\/zeikin\/seido-ok\/$/);
 });
 
-test('左右レールは縦長（160x600/120x600/300x600）のみ・追従/内部スクロールなし', () => {
+test('左右レールとトップ横長バナーは出さず、案Cの単カラムにする', () => {
   const r = spawnSync(process.execPath, ['build.mjs'], { cwd: SITE, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const dist = path.join(SITE, 'dist');
   const files = [];
   const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name === 'index.html') files.push(p); } };
   walk(dist);
-  const ok = new Set(['160x600', '120x600', '300x600']);
   for (const f of files) {
     const html = fs.readFileSync(f, 'utf8');
-    for (const rail of html.match(/<div class="af-rail"[\s\S]*?<\/div>\s*<\/div>/g) || []) {
-      for (const m of rail.matchAll(/<img\b[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/g)) {
-        if (m[1] === '1') continue;
-        assert.ok(ok.has(`${m[1]}x${m[2]}`), `${f}: レールに ${m[1]}x${m[2]}`);
-      }
-    }
+    assert.doesNotMatch(html, /class="l-rail"/, `${f}: 左レールが残っている`);
+    assert.doesNotMatch(html, /class="l-side"/, `${f}: 右サイドが残っている`);
+    assert.doesNotMatch(html, /class="af-rail"/, `${f}: 縦長レール広告が残っている`);
+    assert.doesNotMatch(html, /width="160" height="600"/, `${f}: 160x600 バナーが残っている`);
+    const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
+    assert.match(footer, /&copy; 2026 家計の制度ログ/, `${f}: フッター著作権`);
+    assert.doesNotMatch(footer, /Nexeed Lab/, `${f}: フッターに Nexeed Lab`);
+    assert.doesNotMatch(footer, /大島/, `${f}: フッターに大島`);
+    assert.match(footer, /href="\/about\/"/, `${f}: フッターに運営者情報`);
+    assert.match(footer, /href="\/privacy\/"/, `${f}: フッターにプライバシー`);
   }
+  const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const h1 = home.search(/<h1[\s>]/);
+  const firstCard = home.indexOf('class="af-card');
+  if (firstCard !== -1) assert.ok(firstCard > h1, 'トップの広告が h1 より前にある');
+  assert.match(home, /今のライフイベントから、使えるお金の制度を探す/);
+  assert.match(home, /2026年 制度の金額早わかり/);
+  assert.match(home, /公式一次情報/);
+  assert.match(home, /全32制度を出典URL・確認日つきで解説/);
+  assert.match(home, /年 457,200円/);
+  assert.match(home, /月 30,000円/);
+  assert.match(home, /月 62,000円/);
+  assert.match(home, /年 530,000円/);
+  assert.doesNotMatch(home, /全21制度/);
+  const articleDirs = fs.readdirSync(path.join(SITE, 'content/articles')).filter((f) => f.endsWith('.md'));
+  assert.equal(articleDirs.length, 32);
+  const sitemap = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
+  assert.equal((sitemap.match(/<loc>/g) || []).length, 41);
   const css = fs.readFileSync(path.join(SITE, 'public/styles.css'), 'utf8');
-  for (const sel of ['.l-rail', '.l-side', '.af-rail']) {
-    const re = new RegExp(sel.replace('.', '\\.') + '[^{]*\\{[^}]*(position:\\s*sticky|overflow(-y)?:\\s*(auto|scroll))');
-    assert.doesNotMatch(css, re, `${sel} に sticky/overflow`);
-  }
+  assert.match(css, /#f4f9fd/i);
+  assert.match(css, /#0284c7/i);
+  assert.match(css, /#ea580c/i);
+  assert.match(css, /#0c2340/i);
+  assert.doesNotMatch(css, /\.l-rail/);
 });
 
 // ---- 期間限定キャンペーン（Amazon）。本番の campaigns.json を重ね、フラグと時刻だけ変える。
@@ -1185,11 +1206,13 @@ test('トップと記事でキャンペーン枠は連続せず、各枠が tag 
   assert.match(hide, /data-campaign-root/);
 });
 
-test('狭い画面では左右レールの160x600を隠し、デスクトップのサイド配置は残す', () => {
+test('案Cでは左右レール用のCSSを置かず、単カラムのままにする', () => {
   const css = fs.readFileSync(path.join(SITE, 'public/styles.css'), 'utf8');
-  assert.match(css, /@media \(max-width: 960px\) \{[\s\S]*?\.l-side \.af-rail[\s\S]*?display:\s*none/);
-  assert.match(css, /@media \(max-width: 960px\) \{[\s\S]*?\.l-rail \.af-rail[\s\S]*?display:\s*none/);
-  assert.match(css, /@media \(min-width: 1280px\) \{[\s\S]*?\.l-rail:not\(:empty\)/);
+  assert.doesNotMatch(css, /\.l-rail/);
+  assert.doesNotMatch(css, /\.l-side/);
+  assert.doesNotMatch(css, /\.af-rail/);
+  assert.match(css, /\.hero-c/);
+  assert.match(css, /\.calc/);
 });
 
 test('ふるさと納税の申込先は空欄ではなく、楽天のリンク切れ案内も残さない', () => {
@@ -1225,6 +1248,46 @@ test('ふるさと納税の申込先は空欄ではなく、楽天のリンク�
   assert.ok(links['rakuten-ichiba'].url.includes('af.moshimo.com'));
   assert.equal(links['7748'], undefined);
   assert.equal(links['170'], undefined);
+});
+
+test('本番HTMLは ASP 発行リンクだけを使い、FP相談は遺族年金と退職所得だけに出す', () => {
+  const dist = path.join(SITE, 'test/.out/plan-c-prod');
+  fs.rmSync(dist, { recursive: true, force: true });
+  const r = spawnSync(process.execPath, [path.join(SITE, 'build.mjs')], {
+    cwd: SITE,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      KAKEI_TEST: '1',
+      KAKEI_CONTENT: path.join(SITE, 'content'),
+      KAKEI_DIST: dist,
+      KAKEI_NOW: '2026-12-22T12:00:00+09:00',
+    },
+  });
+  assert.equal(r.status, 0, r.stderr);
+  const files = htmlFiles(dist);
+  for (const f of files) {
+    const html = fs.readFileSync(f, 'utf8');
+    assert.doesNotMatch(html, /p_id=170\b/, f);
+    assert.doesNotMatch(html, /p_id=7748\b/, f);
+    assert.doesNotMatch(html, /ガーデン｜/, f);
+    const h1 = html.search(/<h1[\s>]/);
+    const ad = html.search(/class="(?:af-card|campaign|reading|pr-notice)\b/);
+    if (h1 !== -1 && ad !== -1) assert.ok(ad > h1, `${f}: 広告・PRが h1 より前`);
+    assertNoConsecutivePromos(html, f);
+  }
+  const izoku = fs.readFileSync(path.join(dist, 'nenkin/izoku-nenkin/index.html'), 'utf8');
+  const taishoku = fs.readFileSync(path.join(dist, 'shisan/taishoku-shotoku/index.html'), 'utf8');
+  const ideco = fs.readFileSync(path.join(dist, 'shisan/ideco-nenmatsu-chosei/index.html'), 'utf8');
+  assert.match(izoku, /fp-madoguchi|p_id=5352|hoken-total-pro|p_id=1831/);
+  assert.match(taishoku, /p_id=5352|p_id=1831/);
+  assert.doesNotMatch(ideco, /p_id=5352/);
+  assert.doesNotMatch(ideco, /p_id=1831/);
+  const home = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  assert.match(home, /お得ポイント/);
+  assert.match(home, /data-hide-after/);
+  assert.match(home, /tag=kakeinoseido-22/);
+  assert.match(home, /Amazonのアソシエイトとして、家計の制度ログは適格販売により収入を得ています。/);
 });
 
 test('reading-paths の url が www.amazon.co.jp 以外ならビルドが落ちる', () => {
