@@ -334,6 +334,7 @@ function renderCampaignSlot(c, trackingId, heading, priceNote, disclosure) {
     `<div class="campaign__head">` +
     `<p class="campaign__kicker">広告</p>` +
     `<p class="campaign__kicker campaign__kicker--limited">期間限定</p>` +
+    `<p class="campaign__kicker campaign__kicker--offer">お得ポイント</p>` +
     `<h2 class="campaign__title">${esc(heading)}</h2>` +
     `</div>` +
     `<ul class="campaign__list">${renderCampaignItem(c, trackingId)}</ul>` +
